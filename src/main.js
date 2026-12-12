@@ -1,0 +1,31 @@
+import Phaser from 'phaser';
+import { Boot } from './scenes/Boot.js';
+import { Title } from './scenes/Title.js';
+import { Cave } from './scenes/Cave.js';
+import { Forest } from './scenes/Forest.js';
+import { End } from './scenes/End.js';
+import { W, H } from './config.js';
+
+
+const game = new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'game',
+  width: W,
+  height: H,
+  backgroundColor: '#0b1a0c',
+  scale: {
+    mode: Phaser.Scale.FIT,
+    autoCenter: Phaser.Scale.CENTER_BOTH,
+  },
+  input: { activePointers: 4 },
+  // tempo reale anche su tablet lenti: senza smoothStep il gioco non va al rallentatore
+  fps: { smoothStep: false },
+  physics: {
+    default: 'arcade',
+    arcade: { gravity: { x: 0, y: 1500 }, debug: false },
+  },
+  scene: [Boot, Title, Cave, Forest, End],
+});
+
+// utile per i test dal browser
+window.__game = game;
