@@ -4,9 +4,10 @@ import { W, H } from '../config.js';
 // Comandi: tastiera (frecce/WASD, spazio) e pulsanti grandi sullo schermo.
 // I pulsanti funzionano con più dita insieme (corri e salta).
 export class Controls {
-  constructor(scene, accent = 0xffffff) {
+  constructor(scene, accent = 0xffffff, opts = {}) {
+    this.jumpIcon = opts.jumpIcon || '▲';
     this.scene = scene;
-    this.keys = scene.input.keyboard.addKeys('LEFT,RIGHT,UP,SPACE,A,D,W');
+    this.keys = scene.input.keyboard.addKeys('LEFT,RIGHT,UP,DOWN,SPACE,A,D,W,S');
     this.left = false;
     this.right = false;
     this.jumpHeld = false;
@@ -31,7 +32,7 @@ export class Controls {
     };
     mk(105, H - 95, 68, '◀', 'left');
     mk(265, H - 95, 68, '▶', 'right');
-    mk(W - 125, H - 105, 82, '▲', 'jump');
+    mk(W - 125, H - 105, 82, this.jumpIcon, 'jump');
   }
 
   update() {
@@ -61,6 +62,7 @@ export class Controls {
       jump ||= active.has('jump');
     }
 
+    this.down = k.DOWN.isDown || k.S.isDown;
     this.left = left && !right;
     this.right = right && !left;
     this.jumpPressed = jumpTap || (jump && !this._jumpWas);

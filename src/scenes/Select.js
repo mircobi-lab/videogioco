@@ -14,6 +14,8 @@ export class Select extends Phaser.Scene {
   create() {
     this.registry.set('crystals', 0);
     this.registry.set('fruits', 0);
+    this.registry.set('result', null);
+    this.mode = this.registry.get('mode') || 'avventura';
     this.chosen = null;
     this.add.image(0, 0, 'select-bg').setOrigin(0);
 
@@ -99,7 +101,7 @@ export class Select extends Phaser.Scene {
     this.tweens.add({ targets: stamp, scale: 1, alpha: 1, duration: 260, ease: 'Back.Out' });
     this.time.delayedCall(1400, () => {
       this.cameras.main.fadeOut(400, 0, 0, 0);
-      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Intro'));
+      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start({ kart: 'Kart', sprint: 'Sprint' }[this.mode] || 'Intro'));
     });
   }
 }

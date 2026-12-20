@@ -18,17 +18,27 @@ export class End extends Phaser.Scene {
     const burst = this.add.image(W / 2, 330, 'burst').setScale(1.3).setAlpha(0.2).setBlendMode(Phaser.BlendModes.ADD);
     this.tweens.add({ targets: burst, angle: 360, duration: 30000, repeat: -1 });
 
-    const t = this.add.text(W / 2, 96, `BRAVI, ${HEROES[hero].name} E ${HEROES[buddy].name}!`, { ...textStyle(78, '#ffd23f'), strokeThickness: 14 }).setOrigin(0.5);
+    const res = this.registry.get('result');
+    const headline = res ? res.title : `BRAVI, ${HEROES[hero].name} E ${HEROES[buddy].name}!`;
+    const t = this.add.text(W / 2, 96, headline, { ...textStyle(78, '#ffd23f'), strokeThickness: 14 }).setOrigin(0.5);
     this.tweens.add({ targets: t, scale: { from: 0.96, to: 1.04 }, duration: 800, yoyo: true, repeat: -1 });
 
     const crystals = this.registry.get('crystals') ?? 0;
     const fruits = this.registry.get('fruits') ?? 0;
     const plate = this.add.graphics();
-    plate.fillStyle(0x1a0f08, 0.5).fillRoundedRect(W / 2 - 250, 180, 500, 70, 35).lineStyle(3, 0xffffff, 0.7).strokeRoundedRect(W / 2 - 250, 180, 500, 70, 35);
-    this.add.image(W / 2 - 190, 215, 'crystal').setScale(0.8);
-    this.add.text(W / 2 - 160, 215, `${crystals} cristalli`, textStyle(34)).setOrigin(0, 0.5);
-    this.add.image(W / 2 + 50, 215, 'fruit0').setScale(0.8);
-    this.add.text(W / 2 + 80, 215, `${fruits} frutti`, textStyle(34)).setOrigin(0, 0.5);
+    if (res) {
+      // risultato di kart o sprint
+      const line = this.add.text(W / 2, 215, res.line, textStyle(34)).setOrigin(0.5);
+      const pw = line.width + 80;
+      plate.fillStyle(0x1a0f08, 0.5).fillRoundedRect(W / 2 - pw / 2, 180, pw, 70, 35).lineStyle(3, 0xffffff, 0.7).strokeRoundedRect(W / 2 - pw / 2, 180, pw, 70, 35);
+      line.setDepth(1);
+    } else {
+      plate.fillStyle(0x1a0f08, 0.5).fillRoundedRect(W / 2 - 250, 180, 500, 70, 35).lineStyle(3, 0xffffff, 0.7).strokeRoundedRect(W / 2 - 250, 180, 500, 70, 35);
+      this.add.image(W / 2 - 190, 215, 'crystal').setScale(0.8);
+      this.add.text(W / 2 - 160, 215, `${crystals} cristalli`, textStyle(34)).setOrigin(0, 0.5);
+      this.add.image(W / 2 + 50, 215, 'fruit0').setScale(0.8);
+      this.add.text(W / 2 + 80, 215, `${fruits} frutti`, textStyle(34)).setOrigin(0, 0.5);
+    }
 
     // l'eroe scelto davanti e più grande, il compagno accanto
     this.add.ellipse(330, 655, 190, 30, 0x000000, 0.3);
@@ -52,7 +62,7 @@ export class End extends Phaser.Scene {
     const again = () => {
       sfx.swap();
       this.cameras.main.fadeOut(400, 0, 0, 0);
-      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Select'));
+      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Menu'));
     };
     btn.on('pointerdown', again);
     this.input.keyboard.once('keydown-SPACE', again);

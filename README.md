@@ -5,7 +5,15 @@ Riky e Leo esplorano un antro buio e sbucano in una foresta tropicale piena di a
 
 **Gioca:** https://mircobi-lab.github.io/videogioco/
 
-## Come si gioca
+## Modalità
+Dopo il titolo si sceglie a cosa giocare, poi il personaggio (Riky salta di più, Leo è più veloce):
+- **AVVENTURA**: l'antro buio e la foresta con i dinosauri goffi, fino all'uovo.
+- **KART**: corsa di 3 giri contro il compagno e due dinosauri. Il gas è automatico: si sterza con ◀ ▶,
+  ⚡ usa il turbo preso nelle scatole sorpresa, giù frena. Attenti al fango e all'erba fuori pista.
+- **SPRINT**: corsa velocissima contro il tempo, con slancio, salto a palla, molle, rampe,
+  acceleratori e giri della morte (servono la rincorsa). I cristalli si raccolgono al volo.
+
+## Come si gioca (avventura)
 - All'inizio scegli chi guidare: **Riky** salta più in alto, **Leo** corre più veloce. L'altro ti segue.
 - **◀ ▶** per camminare, **▲** per saltare (da tastiera: frecce o A/D, spazio o freccia su)
 - Breve racconto d'apertura sull'immagine di Riky e Leo davanti all'antro (si può saltare)
@@ -26,13 +34,13 @@ e si apre a tutto schermo come un'app.
 
 | Cartella | Contenuto |
 |---|---|
-| `src/scenes/` | Boot, Title (titolo), Select (scelta personaggio), Intro (racconto), Cave (antro), Forest (foresta), End (finale) |
+| `src/scenes/` | Boot, Title (titolo), Menu (modalità), Select (scelta personaggio), Kart, Sprint, Intro (racconto), Cave (antro), Forest (foresta), End (finale) |
 | `src/lib/Level.js` | movimento, salto, compagno che segue, punteggio, dialoghi con ritratto |
 | `src/lib/fx.js` | effetti: polvere, scintille, scritte BOING!, scossoni, foglie, lucciole, raggi di sole |
 | `src/config.js` | caratteristiche di Riky e Leo (salto, velocità) |
 | `src/lib/controls.js` | tastiera e pulsanti sullo schermo (più dita insieme) |
 
-Scorciatoie per provare una scena: `?scena=Select`, `?scena=Intro`, `?scena=Cave`, `?scena=Forest`, `?scena=End`;
+Scorciatoie per provare una scena: `?scena=Menu`, `?scena=Kart`, `?scena=Sprint`, `?scena=Select`, `?scena=Intro`, `?scena=Cave`, `?scena=Forest`, `?scena=End`;
 per scegliere l'eroe: `&eroe=riky` o `&eroe=leo`.
 Per vedere i pulsanti touch anche da computer: `?touch`.
 

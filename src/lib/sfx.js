@@ -46,4 +46,31 @@ export const sfx = {
     [523, 659, 784, 1047].forEach((f, i) => tone({ type: 'triangle', from: f, dur: 0.25, vol: 0.4, delay: i * 0.12 }));
   },
   drip: () => tone({ from: 1400, to: 700, dur: 0.12, vol: 0.12 }),
+  beep: (high = false) => tone({ type: 'square', from: high ? 1046 : 523, dur: high ? 0.5 : 0.22, vol: 0.25 }),
+  turbo: () => { tone({ type: 'sawtooth', from: 200, to: 900, dur: 0.45, vol: 0.25 }); tone({ type: 'triangle', from: 400, to: 1400, dur: 0.4, vol: 0.2, delay: 0.05 }); },
+  splash: () => tone({ type: 'triangle', from: 300, to: 80, dur: 0.4, vol: 0.4 }),
+  spring: () => tone({ type: 'triangle', from: 300, to: 1200, dur: 0.3, vol: 0.45 }),
 };
+
+// Motore del kart: un ronzio che sale di tono con la velocità.
+export function makeEngine() {
+  if (!ctx) return { set() {}, stop() {} };
+  const o = ctx.createOscillator();
+  const o2 = ctx.createOscillator();
+  const f = ctx.createBiquadFilter();
+  const g = ctx.createGain();
+  o.type = 'sawtooth'; o2.type = 'square';
+  f.type = 'lowpass'; f.frequency.value = 600;
+  g.gain.value = 0.0;
+  o.connect(f); o2.connect(f); f.connect(g).connect(master);
+  o.start(); o2.start();
+  return {
+    set(p) {
+      const t = ctx.currentTime;
+      o.frequency.setTargetAtTime(55 + p * 120, t, 0.05);
+      o2.frequency.setTargetAtTime(27 + p * 60, t, 0.05);
+      g.gain.setTargetAtTime(0.06 + p * 0.06, t, 0.08);
+    },
+    stop() { try { g.gain.setTargetAtTime(0, ctx.currentTime, 0.05); o.stop(ctx.currentTime + 0.3); o2.stop(ctx.currentTime + 0.3); } catch (e) { /* già fermo */ } },
+  };
+}

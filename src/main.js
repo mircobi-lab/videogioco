@@ -6,6 +6,9 @@ import { Intro } from './scenes/Intro.js';
 import { Cave } from './scenes/Cave.js';
 import { Forest } from './scenes/Forest.js';
 import { End } from './scenes/End.js';
+import { Kart } from './scenes/Kart.js';
+import { Sprint } from './scenes/Sprint.js';
+import { Menu } from './scenes/Menu.js';
 import { W, H } from './config.js';
 
 const game = new Phaser.Game({
@@ -25,7 +28,7 @@ const game = new Phaser.Game({
     default: 'arcade',
     arcade: { gravity: { x: 0, y: 1500 }, debug: false },
   },
-  scene: [Boot, Title, Select, Intro, Cave, Forest, End],
+  scene: [Boot, Title, Menu, Select, Intro, Cave, Forest, Kart, Sprint, End],
 });
 
 // utile per i test dal browser

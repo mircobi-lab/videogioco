@@ -164,7 +164,7 @@ export class Level extends Phaser.Scene {
 
     if (time > this.knockUntil) {
       const target = c.left ? -hero.run : c.right ? hero.run : 0;
-      body.setVelocityX(Phaser.Math.Linear(body.velocity.x, target, onGround ? 0.25 : 0.12));
+      body.setVelocityX(Phaser.Math.Linear(body.velocity.x, target, onGround ? (this.lerpGround ?? 0.25) : (this.lerpAir ?? 0.12)));
       if (c.left) this.facing = -1;
       if (c.right) this.facing = 1;
     }
@@ -198,7 +198,14 @@ export class Level extends Phaser.Scene {
     L.x = this.pawn.x;
     L.y = body.bottom;
     L.setFlipX(this.facing < 0);
-    if (!onGround) {
+    if (L.originY !== 1) L.setOrigin(0.5, 1);
+    if (!onGround && this.spinJump) {
+      // salto a palla che gira, per la modalità veloce
+      L.setOrigin(0.5, 0.55);
+      L.y = body.center.y;
+      L.rotation += this.facing * delta * 0.022;
+      L.setScale(base * 0.92);
+    } else if (!onGround) {
       L.rotation = Phaser.Math.Linear(L.rotation, this.facing * 0.12, 0.2);
       if (!this.tweens.isTweening(L)) L.setScale(base * 0.95, base * 1.05);
     } else if (moving) {
@@ -211,21 +218,32 @@ export class Level extends Phaser.Scene {
       L.rotation = Phaser.Math.Linear(L.rotation, 0, 0.3);
       if (!this.tweens.isTweening(L)) L.setScale(base, base * (1 + Math.sin(time * 0.004) * 0.015));
     }
+    if (onGround && Math.abs(L.rotation) > 0.5) L.rotation = 0;
     L.setAlpha(time < this.hurtUntil ? (Math.floor(time / 90) % 2 ? 0.45 : 1) : 1);
 
-    // --- scia per il compagno ---
+    this.pushTrail(this.pawn.x, body.bottom);
+    this.updateFollower(time, body.bottom);
+  }
+
+  // scia che il compagno segue (rot: inclinazione, usata nel giro della morte)
+  pushTrail(x, y, rot = null) {
     const last = this.trail[this.trail.length - 1];
-    const lx = this.pawn.x, ly = body.bottom;
-    if (Phaser.Math.Distance.Between(last.x, last.y, lx, ly) >= TRAIL_STEP) {
-      this.trail.push({ x: lx, y: ly });
+    if (Phaser.Math.Distance.Between(last.x, last.y, x, y) >= TRAIL_STEP) {
+      this.trail.push({ x, y, rot });
       if (this.trail.length > TRAIL_GAP + 40) this.trail.shift();
     }
+  }
+
+  updateFollower(time, leaderBottom) {
+    const L = this.leader;
     const tgt = this.trail[Math.max(0, this.trail.length - 1 - TRAIL_GAP)];
     const F = this.follower;
     const dx = tgt.x - F.x;
     F.x += dx * 0.3;
     F.y += (tgt.y - F.y) * 0.35;
-    if (Math.abs(dx) > 1.5) {
+    if (tgt.rot !== null && tgt.rot !== undefined) {
+      F.x = tgt.x; F.y = tgt.y; F.rotation = tgt.rot; F.setFlipX(false);
+    } else if (Math.abs(dx) > 1.5) {
       F.setFlipX(dx < 0);
       F.rotation = Math.sin(time * 0.022 + 1.4) * 0.08;
       F.y -= Math.abs(Math.sin(time * 0.022 + 1.4)) * 5;
@@ -236,7 +254,7 @@ export class Level extends Phaser.Scene {
     // ombre a terra: più piccole e chiare quando si è in aria
     for (const [key, img] of [[this.heroKey, L], [this.buddyKey, F]]) {
       const sh = this.shadows[key];
-      const gy = key === this.heroKey ? this._groundBelow(L.x, body.bottom) : img.y;
+      const gy = key === this.heroKey ? this._groundBelow(L.x, leaderBottom) : Math.max(img.y, this._groundBelow(img.x, img.y));
       const h = Math.max(0, gy - img.y);
       sh.setPosition(img.x, gy).setScale(Math.max(0.4, 1 - h / 300), 1).setAlpha(Math.max(0.08, 0.28 - h / 900));
     }

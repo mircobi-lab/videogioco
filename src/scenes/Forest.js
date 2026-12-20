@@ -9,7 +9,7 @@ const GROUND = 620;
 
 // Un animale preistorico goffo. Non fa male: se lo tocchi ti spinge via,
 // se gli salti in testa gli girano le stelline e rimbalzi in alto.
-class Dino {
+export class Dino {
   constructor(scene, { type, x, from, to, y }) {
     this.scene = scene;
     this.type = type;

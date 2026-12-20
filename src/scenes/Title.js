@@ -55,7 +55,7 @@ export class Title extends Phaser.Scene {
         try { s.startFullscreen(); } catch (e) { /* non supportato */ }
       }
       this.cameras.main.fadeOut(400, 0, 0, 0);
-      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Select'));
+      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Menu'));
     };
     this.input.once('pointerdown', go);
     this.input.keyboard.once('keydown', go);

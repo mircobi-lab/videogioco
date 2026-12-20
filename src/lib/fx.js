@@ -32,14 +32,14 @@ export function sparkle(scene, x, y, tint = 0xfff27a, n = 8, depth = 40) {
 }
 
 // scritta manga che "esplode" (BOING!, OPS!, +1)
-export function popText(scene, x, y, text, size = 44, fill = '#fff27a', withBurst = true) {
+export function popText(scene, x, y, text, size = 44, fill = '#fff27a', withBurst = true, depth = 45) {
   const items = [];
   if (withBurst) {
-    const b = scene.add.image(x, y, 'burst').setDepth(44).setScale(0.05).setTint(0xfff2a8).setAlpha(0.9);
+    const b = scene.add.image(x, y, 'burst').setDepth(depth - 1).setScale(0.05).setTint(0xfff2a8).setAlpha(0.9);
     scene.tweens.add({ targets: b, scale: 0.28, alpha: 0, angle: 30, duration: 420, onComplete: () => b.destroy() });
     items.push(b);
   }
-  const t = scene.add.text(x, y, text, MANGA(size, fill)).setOrigin(0.5).setDepth(45).setAngle(Phaser.Math.Between(-12, 12)).setScale(0.2);
+  const t = scene.add.text(x, y, text, MANGA(size, fill)).setOrigin(0.5).setDepth(depth).setAngle(Phaser.Math.Between(-12, 12)).setScale(0.2);
   scene.tweens.add({ targets: t, scale: 1, duration: 180, ease: 'Back.Out' });
   scene.tweens.add({ targets: t, y: y - 50, alpha: 0, delay: 380, duration: 380, onComplete: () => t.destroy() });
   return t;
