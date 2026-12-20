@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { W, H } from '../config.js';
 import { Level, textStyle } from '../lib/Level.js';
 import { sfx } from '../lib/sfx.js';
+import { Ambient, godRays, popText, sparkle, shake, hitstop, dust } from '../lib/fx.js';
 
 const WORLD = 6000;
 const GROUND = 620;
@@ -21,6 +22,7 @@ class Dino {
     this.dizzyUntil = 0;
     this.gaveFruit = false;
     const key = this.flying ? 'ptero0' : type;
+    this.shadow = scene.add.ellipse(x, GROUND, type === 'trici' ? 170 : 130, 22, 0x000000, 0.25).setDepth(14);
     this.img = scene.add.image(x, this.baseY, key).setOrigin(0.5, 1).setDepth(15).setScale(type === 'trici' ? 0.85 : 0.8);
     this.base = this.img.scale;
     this.stars = [0, 1, 2].map(() => scene.add.image(x, 0, 'star').setDepth(16).setVisible(false));
@@ -62,6 +64,8 @@ class Dino {
         s.setVisible(true).setPosition(img.x + Math.cos(a) * 40, top - 6 + Math.sin(a) * 10);
       });
     }
+    const hgt = GROUND - img.y;
+    this.shadow.setPosition(img.x, GROUND).setScale(Math.max(0.35, 1 - hgt / 500), 1).setAlpha(Math.max(0.08, 0.25 - hgt / 1500));
   }
 
   stomp() {
@@ -137,9 +141,12 @@ export class Forest extends Level {
     this.setupLevel({ worldW: WORLD, startX: 540, groundY: GROUND, hudIcon: 'fruits' });
 
     this.cameras.main.fadeIn(900, 255, 255, 255);
-    this.time.delayedCall(900, () => this.say('follower', 'Wow! Una foresta!'));
-    this.time.delayedCall(3300, () => this.say('leader', 'Attento ai dinosauri... ma sono goffi!'));
-    const hint = this.add.text(W / 2, 110, 'Salta sulla testa dei dinosauri per rimbalzare!', textStyle(30)).setOrigin(0.5).setScrollFactor(0).setDepth(1000);
+    this.time.delayedCall(900, () => this.talk('buddy', 'Wow! Una foresta!'));
+    this.time.delayedCall(950, () => this.talk('hero', 'Attento ai dinosauri... ma sono goffi!'));
+    godRays(this, 5, 590);
+    this.amb = new Ambient(this, { keys: ['leaf', 'leaf', 'petal'], count: 22, depth: 610, drift: 50, fall: 45 });
+    this.add.image(0, 0, 'vignette').setOrigin(0).setScrollFactor(0).setDepth(620).setAlpha(0.6);
+    const hint = this.add.text(W / 2, 190, 'Salta sulla testa dei dinosauri per rimbalzare!', textStyle(30)).setOrigin(0.5).setScrollFactor(0).setDepth(1000);
     this.tweens.add({ targets: hint, alpha: 0, delay: 6000, duration: 800 });
   }
 
@@ -152,6 +159,7 @@ export class Forest extends Level {
   update(time, delta) {
     if (this.done) return;
     this.updateHeroes(time, delta);
+    this.amb.update(time, delta / 1000);
     const cam = this.cameras.main;
     this.far.tilePositionX = cam.scrollX * 0.1;
     this.mid.tilePositionX = cam.scrollX * 0.3;
@@ -172,6 +180,11 @@ export class Forest extends Level {
       if (body.velocity.y > 40 && body.bottom < r.top + 45) {
         d.stomp();
         this.bounce(920);
+        hitstop(this, 70);
+        shake(this, 0.01, 180);
+        popText(this, d.img.x, r.top - 30, 'BOING!', 52, '#fff27a');
+        sparkle(this, d.img.x, r.top, 0xffffff, 10);
+        dust(this, d.img.x, r.top + 10, 5);
         if (!d.gaveFruit) {
           d.gaveFruit = true;
           const f = this.makeFruit(d.img.x, r.top - 40, Phaser.Math.Between(0, 2));
@@ -188,17 +201,20 @@ export class Forest extends Level {
 
   hatch() {
     this.found = true;
-    this.say('leader', 'Un uovo! Si muove...');
+    this.talk('hero', 'Un uovo! Si muove...', 1600);
     this.tweens.killTweensOf(this.egg);
     this.tweens.add({
       targets: this.egg, angle: { from: -14, to: 14 }, duration: 110, yoyo: true, repeat: 6,
       onComplete: () => {
         this.egg.setVisible(false);
         sfx.win();
+        this.cameras.main.flash(250, 255, 255, 255);
+        sparkle(this, this.nestX, GROUND - 80, 0xfff27a, 16);
+        popText(this, this.nestX, GROUND - 200, 'CRACK!', 56, '#ffffff');
         const baby = this.add.image(this.nestX, GROUND - 30, 'baby').setOrigin(0.5, 1).setDepth(6).setScale(0);
         this.tweens.add({ targets: baby, scale: 1.3, duration: 500, ease: 'Back.Out' });
         this.tweens.add({ targets: baby, y: GROUND - 50, duration: 400, yoyo: true, repeat: -1, delay: 500, ease: 'Sine.InOut' });
-        this.say('follower', 'Un cucciolo! Ciao piccolino!');
+        this.talk('buddy', 'Un cucciolo! Ciao piccolino!', 1800);
         this.time.delayedCall(2600, () => {
           this.done = true;
           this.cameras.main.fadeOut(700, 0, 0, 0);

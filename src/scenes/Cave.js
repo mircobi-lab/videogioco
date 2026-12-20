@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { W, H } from '../config.js';
 import { Level, textStyle } from '../lib/Level.js';
+import { Ambient } from '../lib/fx.js';
 
 const WORLD = 3400;
 const GROUND = 620;
@@ -53,7 +54,7 @@ export class Cave extends Level {
     this.items = [];
     const spots = [[640, 470], [840, 380], [1150, 470], [1396, 420], [1640, 330], [1900, 430], [2210, 370], [2500, 470], [2730, 400], [3000, 560]];
     for (const [x, y] of spots) {
-      const glow = this.add.image(x, y, 'glow').setDepth(508).setScale(0.8).setTint(0x7fd8ff).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.7);
+      const glow = this.add.image(x, y, 'glow').setDepth(508).setScale(0.8).setTint(0x9ff0ff).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.7);
       const c = this.add.image(x, y, 'crystal').setDepth(511);
       c.glow = glow;
       this.tweens.add({ targets: [c, glow], y: y - 10, duration: 900 + r.between(0, 300), yoyo: true, repeat: -1, ease: 'Sine.InOut' });
@@ -85,23 +86,28 @@ export class Cave extends Level {
     this.dark = this.add.image(0, 0, 'dark').setScrollFactor(0).setDepth(500);
 
     this.cameras.main.fadeIn(600, 0, 0, 0);
-    this.time.delayedCall(700, () => this.say('leader', 'Che buio! Resta vicino, Leo.'));
-    this.time.delayedCall(3200, () => this.say('follower', 'Guarda, cristalli che brillano!'));
+    this.time.delayedCall(700, () => this.talk('hero', 'Che buio! Resta vicino a me!'));
+    this.time.delayedCall(800, () => this.talk('buddy', 'Guarda, cristalli che brillano!'));
+    // lucciole e pulviscolo che brillano nel buio
+    this.amb = new Ambient(this, { keys: ['glow'], count: 26, depth: 512, tint: 0xffd98a, add: true, rise: true, fall: 26 });
+    this.amb.items.forEach((s) => s.setScale(0.05 + Math.random() * 0.07));
+    this.add.image(0, 0, 'vignette').setOrigin(0).setScrollFactor(0).setDepth(530);
     this.saidLight = false;
     this.leaving = false;
 
-    this.hint = this.add.text(W / 2, 110, 'Raccogli i cristalli e cerca la luce', textStyle(30)).setOrigin(0.5).setScrollFactor(0).setDepth(1000);
+    this.hint = this.add.text(W / 2, 190, 'Raccogli i cristalli e cerca la luce', textStyle(30)).setOrigin(0.5).setScrollFactor(0).setDepth(1000);
     this.tweens.add({ targets: this.hint, alpha: 0, delay: 4500, duration: 800 });
   }
 
   update(time, delta) {
     if (this.leaving) return;
     this.updateHeroes(time, delta);
+    this.amb.update(time, delta / 1000);
     const cam = this.cameras.main;
     this.bg.tilePositionX = cam.scrollX * 0.3;
 
     // la torcia illumina intorno a chi guida; vicino all'uscita il buio si dirada
-    this.dark.setPosition(this.pawn.x - cam.scrollX, this.pawn.y - cam.scrollY - 20);
+    this.dark.setPosition((this.pawn.x * 0.7 + this.follower.x * 0.3) - cam.scrollX, this.pawn.y - cam.scrollY - 20);
     const near = Phaser.Math.Clamp((this.pawn.x - 2500) / 700, 0, 1);
     this.dark.setAlpha(1 - near * 0.75);
 
@@ -118,7 +124,7 @@ export class Cave extends Level {
 
     if (!this.saidLight && this.pawn.x > 2600) {
       this.saidLight = true;
-      this.say('leader', "C'è luce laggiù!");
+      this.talk('hero', 'C’è luce laggiù!', 1800);
     }
 
     if (this.pawn.x > this.exitX + 40) {

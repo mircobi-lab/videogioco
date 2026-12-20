@@ -1,9 +1,10 @@
-// Tutta la grafica tranne Riky e Leo è disegnata qui con il canvas 2D.
-// È un segnaposto pulito: più avanti si può sostituire con disegni veri
-// mantenendo gli stessi nomi di texture.
+// Grafica disegnata col canvas 2D nello stile dell'immagine di Riky e Leo:
+// volumi morbidi con luce e ombra sfumate (come un render 3D), niente contorni
+// d'inchiostro. Riky e Leo vengono dalle immagini in public/assets.
 import { W, H } from '../config.js';
 
 const TAU = Math.PI * 2;
+const INK = '#2b1a12';
 
 // Safari più vecchi (iPad con iOS 15) non hanno roundRect: lo aggiungiamo noi.
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
@@ -21,8 +22,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
 function canvasTex(scene, key, w, h, draw) {
   if (scene.textures.exists(key)) return;
   const tex = scene.textures.createCanvas(key, w, h);
-  const ctx = tex.getContext();
-  draw(ctx, w, h);
+  draw(tex.getContext(), w, h);
   tex.refresh();
 }
 
@@ -32,26 +32,62 @@ function rng(seed) {
   return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
 }
 
-function ellipse(ctx, x, y, rx, ry, fill, rot = 0) {
-  ctx.beginPath();
-  ctx.ellipse(x, y, rx, ry, rot, 0, TAU);
-  ctx.fillStyle = fill;
-  ctx.fill();
+function ellipse(c, x, y, rx, ry, fill, rot = 0) {
+  c.beginPath();
+  c.ellipse(x, y, rx, ry, rot, 0, TAU);
+  c.fillStyle = fill;
+  c.fill();
 }
 
-function outlineFill(ctx, fill, line = '#2b1d0e', lw = 5) {
-  ctx.fillStyle = fill;
-  ctx.fill();
-  ctx.lineWidth = lw;
-  ctx.strokeStyle = line;
-  ctx.lineJoin = 'round';
-  ctx.stroke();
+// Volume morbido: la forma nel colore d'ombra, poi la luce (colore base) sfumata
+// arriva da in alto a sinistra. La sfumatura usa shadowBlur, che funziona anche
+// su Safari. Infine un riflesso morbido e un bordo appena più scuro.
+const FAR = 4000;
+function softFill(c, path, color, dx, dy, blur) {
+  c.save();
+  c.shadowColor = color; c.shadowBlur = blur; c.shadowOffsetX = FAR; c.shadowOffsetY = 0;
+  c.translate(dx - FAR, dy); path(); c.fillStyle = color; c.fill();
+  c.restore();
+}
+function cel(c, path, base, shade, o = {}) {
+  const sx = o.sx ?? -7, sy = o.sy ?? -9;
+  const blur = o.blur ?? Math.max(6, (Math.abs(sx) + Math.abs(sy)) * 1.6);
+  c.save();
+  path(); c.fillStyle = shade; c.fill(); c.clip();
+  softFill(c, path, base, sx, sy, blur);
+  softFill(c, path, base, sx * 1.6, sy * 1.6, blur * 0.6);
+  if (o.hl) {
+    const [x, y, rx, ry, rot = -0.5] = o.hl;
+    c.save(); c.shadowColor = o.light ?? 'rgba(255,255,255,0.6)'; c.shadowBlur = Math.max(rx, ry) * 0.9; c.shadowOffsetX = FAR;
+    c.beginPath(); c.ellipse(x - FAR, y, rx, ry, rot, 0, TAU); c.fillStyle = o.light ?? 'rgba(255,255,255,0.6)'; c.fill(); c.restore();
+  }
+  c.restore();
+  if (o.lw !== 0) {
+    path();
+    c.lineWidth = Math.max(1.5, (o.lw ?? 5) * 0.4); c.strokeStyle = 'rgba(40,22,12,0.35)'; c.lineJoin = 'round';
+    c.stroke();
+  }
 }
 
-function eye(ctx, x, y, r, look = 0.35) {
-  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); outlineFill(ctx, '#ffffff', '#2b1d0e', 3);
-  ellipse(ctx, x + r * look, y + r * 0.1, r * 0.5, r * 0.58, '#1a1a1a');
-  ellipse(ctx, x + r * look + r * 0.18, y - r * 0.15, r * 0.17, r * 0.17, '#ffffff');
+// occhio da anime: grande, iride colorata, due riflessi
+function animeEye(c, x, y, r, iris = '#3b2a1a', look = 0.25) {
+  c.beginPath(); c.ellipse(x, y, r * 0.86, r, 0, 0, TAU);
+  c.fillStyle = '#fff'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = 'rgba(43,26,18,0.5)'; c.stroke();
+  const ix = x + r * look, iy = y + r * 0.12;
+  const g = c.createLinearGradient(ix, iy - r * 0.7, ix, iy + r * 0.7);
+  g.addColorStop(0, '#111'); g.addColorStop(1, iris);
+  c.beginPath(); c.ellipse(ix, iy, r * 0.56, r * 0.72, 0, 0, TAU); c.fillStyle = g; c.fill();
+  ellipse(c, ix, iy + r * 0.05, r * 0.26, r * 0.34, '#0b0b12');
+  ellipse(c, ix - r * 0.2, iy - r * 0.3, r * 0.22, r * 0.2, '#fff');
+  ellipse(c, ix + r * 0.22, iy + r * 0.32, r * 0.09, r * 0.09, '#fff');
+  c.beginPath(); c.ellipse(x, y, r * 0.9, r * 1.04, 0, Math.PI * 1.08, Math.PI * 1.92);
+  c.lineWidth = 3; c.strokeStyle = INK; c.stroke();
+}
+
+function blush(c, x, y, s = 1) {
+  ellipse(c, x, y, 11 * s, 6 * s, 'rgba(255,110,130,0.45)');
+  c.strokeStyle = 'rgba(220,60,90,0.5)'; c.lineWidth = 1.5;
+  for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(x + i * 5 * s - 2, y + 3); c.lineTo(x + i * 5 * s + 2, y - 3); c.stroke(); }
 }
 
 // cresta periodica: la somma di seni con frequenze intere si ripete ogni `w` pixel
@@ -61,254 +97,360 @@ function ridge(w, base, amps, seed) {
   return (x) => base - amps.reduce((s, a, i) => s + a * Math.sin((TAU * (i + 1) * x) / w + ph[i]), 0);
 }
 
-function fillRidge(ctx, w, h, f, fill) {
-  ctx.beginPath();
-  ctx.moveTo(0, h);
-  for (let x = 0; x <= w; x += 4) ctx.lineTo(x, f(x));
-  ctx.lineTo(w, h);
-  ctx.closePath();
-  ctx.fillStyle = fill;
-  ctx.fill();
+function ridgePath(c, w, h, f, dy = 0) {
+  c.beginPath(); c.moveTo(0, h);
+  for (let x = 0; x <= w; x += 4) c.lineTo(x, f(x) + dy);
+  c.lineTo(w, h); c.closePath();
+}
+
+// nuvola a cumulo con ombra netta sotto
+function cloud(c, x, y, s, shade = '#b8d4f2') {
+  const blobs = [[-60, 10, 38], [-25, -12, 46], [20, -22, 52], [62, -2, 40], [92, 16, 28], [0, 18, 44], [-88, 22, 24]];
+  const path = () => { c.beginPath(); for (const [bx, by, br] of blobs) { c.moveTo(x + (bx + br) * s, y + by * s); c.arc(x + bx * s, y + by * s, br * s, 0, TAU); } };
+  cel(c, path, '#ffffff', shade, { sx: 0, sy: -16 * s, lw: 0 });
+}
+
+function crown(c, x, y, r, base, shade, light) {
+  cel(c, () => { c.beginPath(); c.arc(x, y, r, 0, TAU); }, base, shade, { sx: -r * 0.18, sy: -r * 0.22, lw: 3, hl: [x - r * 0.35, y - r * 0.45, r * 0.4, r * 0.2], light });
 }
 
 export function makeTextures(scene) {
   canvasTex(scene, 'px', 4, 4, (c) => { c.fillStyle = '#fff'; c.fillRect(0, 0, 4, 4); });
 
-  // alone morbido per le luci
   canvasTex(scene, 'glow', 128, 128, (c) => {
     const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
-    g.addColorStop(0, 'rgba(255,255,255,1)');
-    g.addColorStop(0.35, 'rgba(255,255,255,0.45)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, 'rgba(255,255,255,0.5)'); g.addColorStop(1, 'rgba(255,255,255,0)');
     c.fillStyle = g; c.fillRect(0, 0, 128, 128);
   });
 
-  // buio dell'antro: grande velo nero con un buco di luce al centro (la torcia)
+  // scintilla a 4 punte, tipica degli anime
+  canvasTex(scene, 'spark', 64, 64, (c) => {
+    c.translate(32, 32); c.beginPath();
+    for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, r = i % 2 ? 6 : 30; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+    c.closePath(); c.fillStyle = '#fff'; c.fill();
+  });
+
+  canvasTex(scene, 'dust', 48, 48, (c) => {
+    c.beginPath(); c.arc(24, 24, 20, 0, TAU); c.fillStyle = '#ffffff'; c.fill();
+    c.beginPath(); c.arc(28, 28, 13, 0, TAU); c.fillStyle = '#dfe7f2'; c.fill();
+  });
+
+  canvasTex(scene, 'leaf', 30, 18, (c) => {
+    cel(c, () => { c.beginPath(); c.moveTo(2, 9); c.quadraticCurveTo(15, -4, 28, 9); c.quadraticCurveTo(15, 22, 2, 9); }, '#7ed957', '#3f9e3a', { sx: 0, sy: -4, lw: 2 });
+  });
+  canvasTex(scene, 'petal', 22, 16, (c) => {
+    cel(c, () => { c.beginPath(); c.ellipse(11, 8, 9, 6, 0.3, 0, TAU); }, '#ffc2dc', '#ff8fb8', { sx: -2, sy: -3, lw: 0 });
+  });
+
+  // linee di velocità a raggiera (sfondo dei momenti d'effetto)
+  canvasTex(scene, 'burst', 1024, 1024, (c, w) => {
+    const r = rng(99); c.translate(w / 2, w / 2);
+    for (let i = 0; i < 90; i++) {
+      const a = r() * TAU, wd = 0.01 + r() * 0.03, r0 = 120 + r() * 160;
+      c.beginPath(); c.moveTo(Math.cos(a - wd) * r0, Math.sin(a - wd) * r0); c.lineTo(Math.cos(a) * 760, Math.sin(a) * 760); c.lineTo(Math.cos(a + wd) * r0, Math.sin(a + wd) * r0);
+      c.closePath(); c.fillStyle = `rgba(255,255,255,${0.25 + r() * 0.5})`; c.fill();
+    }
+  });
+
+  // linee di velocità orizzontali (scatto dei personaggi)
+  canvasTex(scene, 'speedline', 160, 6, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,0.9)');
+    c.fillStyle = g; c.beginPath(); c.moveTo(0, h / 2); c.lineTo(w, 0); c.lineTo(w, h); c.closePath(); c.fill();
+  });
+
+  // raggio di sole che filtra tra le foglie
+  canvasTex(scene, 'ray', 160, 720, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,250,210,0.9)'); g.addColorStop(1, 'rgba(255,250,210,0)');
+    c.fillStyle = g; c.beginPath(); c.moveTo(w * 0.35, 0); c.lineTo(w * 0.65, 0); c.lineTo(w, h); c.lineTo(0, h); c.closePath(); c.fill();
+  });
+
+  canvasTex(scene, 'vignette', W, H, (c, w, h) => {
+    const g = c.createRadialGradient(w / 2, h / 2, h * 0.45, w / 2, h / 2, w * 0.72);
+    g.addColorStop(0, 'rgba(10,8,30,0)'); g.addColorStop(1, 'rgba(10,8,30,0.55)');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+  });
+
+  // buio dell'antro: velo con un buco di luce al centro (la torcia)
   canvasTex(scene, 'dark', W * 2, H * 2, (c, w, h) => {
-    c.fillStyle = 'rgba(2,2,6,0.96)';
-    c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(6,4,20,0.95)'; c.fillRect(0, 0, w, h);
     c.globalCompositeOperation = 'destination-out';
-    const g = c.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, 260);
-    g.addColorStop(0, 'rgba(0,0,0,1)');
-    g.addColorStop(0.55, 'rgba(0,0,0,0.85)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = g;
-    c.fillRect(0, 0, w, h);
+    const g = c.createRadialGradient(w / 2, h / 2, 50, w / 2, h / 2, 270);
+    g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.6, 'rgba(0,0,0,0.85)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
   });
 
   // ---------- ANTRO ----------
   canvasTex(scene, 'cave-bg', W, H, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#1d1a22'); g.addColorStop(1, '#2e2722');
+    g.addColorStop(0, '#1a120c'); g.addColorStop(0.6, '#3a2a1c'); g.addColorStop(1, '#55402a');
     c.fillStyle = g; c.fillRect(0, 0, w, h);
     const r = rng(7);
-    for (let i = 0; i < 70; i++) {
-      const x = r() * w, y = r() * h, rr = 20 + r() * 70;
-      ellipse(c, x, y, rr, rr * (0.5 + r() * 0.4), `rgba(${60 + r() * 30},${52 + r() * 20},${48 + r() * 20},0.35)`);
-      if (x < rr) ellipse(c, x + w, y, rr, rr * 0.6, 'rgba(70,60,55,0.35)');
-      if (x > w - rr) ellipse(c, x - w, y, rr, rr * 0.6, 'rgba(70,60,55,0.35)');
+    const rock = (x, y, rr) => cel(c, () => { c.beginPath(); c.ellipse(x, y, rr, rr * 0.62, 0, 0, TAU); }, '#6b5238', '#3f2e1f', { sx: -rr * 0.15, sy: -rr * 0.2, lw: 0, hl: [x - rr * 0.4, y - rr * 0.35, rr * 0.35, rr * 0.1], light: 'rgba(255,220,160,0.35)' });
+    for (let i = 0; i < 46; i++) { const x = r() * w, y = 120 + r() * (h - 120), rr = 30 + r() * 80; rock(x, y, rr); if (x < rr) rock(x + w, y, rr); if (x > w - rr) rock(x - w, y, rr); }
+    for (let i = 0; i < 14; i++) {
+      const x = r() * w, y = 100 + r() * 400;
+      c.save(); c.translate(x, y); c.rotate(r() * TAU);
+      c.shadowColor = '#6ff3ff'; c.shadowBlur = 14;
+      c.fillStyle = 'rgba(120,240,255,0.7)'; c.beginPath(); c.moveTo(0, -14); c.lineTo(5, 0); c.lineTo(0, 14); c.lineTo(-5, 0); c.closePath(); c.fill();
+      c.restore();
     }
-    // stalattiti sullo sfondo
-    for (let x = 0; x < w; x += 60 + r() * 50) {
-      const len = 40 + r() * 120;
-      c.beginPath(); c.moveTo(x - 18, 0); c.lineTo(x + 18, 0); c.lineTo(x, len); c.closePath();
-      c.fillStyle = 'rgba(20,16,18,0.8)'; c.fill();
+    for (let x = 0; x < w; x += 50 + r() * 50) {
+      const len = 50 + r() * 140;
+      cel(c, () => { c.beginPath(); c.moveTo(x - 22, 0); c.lineTo(x + 22, 0); c.lineTo(x, len); c.closePath(); }, '#4a3826', '#24190f', { sx: -6, sy: 0, lw: 0 });
     }
   });
 
   canvasTex(scene, 'cave-ground', 128, 128, (c, w, h) => {
-    c.fillStyle = '#4a3f39'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#5a4430'; c.fillRect(0, 0, w, h);
     const r = rng(11);
-    for (let i = 0; i < 26; i++) ellipse(c, r() * w, 24 + r() * (h - 24), 6 + r() * 14, 4 + r() * 8, `rgba(${90 + r() * 40},${80 + r() * 30},${70 + r() * 30},0.6)`);
-    c.fillStyle = '#7a6b60'; c.fillRect(0, 0, w, 14);
-    c.fillStyle = '#5c4f47'; c.fillRect(0, 14, w, 6);
+    for (let i = 0; i < 14; i++) { const x = r() * w, y = 30 + r() * 90, rr = 8 + r() * 12; cel(c, () => { c.beginPath(); c.ellipse(x, y, rr, rr * 0.6, 0, 0, TAU); }, '#7a6045', '#4a3824', { sx: -2, sy: -3, lw: 0 }); }
+    c.fillStyle = '#b89a72'; c.fillRect(0, 0, w, 8);
+    c.fillStyle = '#8a6e4e'; c.fillRect(0, 8, w, 10);
+    c.fillStyle = 'rgba(30,18,8,0.35)'; c.fillRect(0, 18, w, 4);
+    c.fillStyle = 'rgba(110,140,70,0.55)'; for (let x = 4; x < w; x += 22) c.fillRect(x, 0, 10, 4);
   });
 
   canvasTex(scene, 'cave-plat', 64, 40, (c, w, h) => {
-    c.fillStyle = '#5a4d45'; c.fillRect(0, 0, w, h);
-    c.fillStyle = '#8a7a6d'; c.fillRect(0, 0, w, 10);
-    c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(0, h - 8, w, 8);
-    ellipse(c, 20, 24, 8, 5, 'rgba(120,105,95,0.6)');
-    ellipse(c, 48, 28, 6, 4, 'rgba(120,105,95,0.6)');
+    c.fillStyle = '#6a5038'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#c4a67c'; c.fillRect(0, 0, w, 7);
+    c.fillStyle = '#93765a'; c.fillRect(0, 7, w, 6);
+    c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(0, h - 9, w, 9);
+    c.fillStyle = 'rgba(30,18,8,0.4)'; c.fillRect(0, h - 3, w, 3);
   });
 
   canvasTex(scene, 'stalactite', 60, 160, (c, w, h) => {
-    c.beginPath(); c.moveTo(0, 0); c.lineTo(w, 0); c.lineTo(w * 0.55, h); c.closePath();
-    const g = c.createLinearGradient(0, 0, w, 0);
-    g.addColorStop(0, '#3a322d'); g.addColorStop(0.5, '#6d5f55'); g.addColorStop(1, '#3a322d');
-    c.fillStyle = g; c.fill();
+    cel(c, () => { c.beginPath(); c.moveTo(2, 0); c.lineTo(w - 2, 0); c.lineTo(w * 0.55, h - 2); c.closePath(); }, '#a88a62', '#5a4330', { sx: -8, sy: 0, lw: 3, hl: [w * 0.3, h * 0.25, 4, 30, 0.1] });
   });
 
-  canvasTex(scene, 'crystal', 48, 64, (c) => {
-    const shard = (pts, fill) => {
-      c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath();
-      outlineFill(c, fill, '#0d3b66', 3);
-    };
-    shard([[24, 2], [34, 22], [30, 60], [18, 60], [14, 22]], '#7fd8ff');
-    shard([[10, 24], [17, 34], [16, 60], [6, 60], [3, 34]], '#4fb3e8');
-    shard([[38, 28], [45, 38], [42, 60], [32, 60], [31, 38]], '#4fb3e8');
-    c.fillStyle = 'rgba(255,255,255,0.7)'; c.fillRect(21, 12, 4, 30);
+  canvasTex(scene, 'crystal', 52, 68, (c) => {
+    const shard = (pts, base, shade) => cel(c, () => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); }, base, shade, { sx: -4, sy: 0, lw: 3, ink: '#123a6b' });
+    shard([[10, 26], [18, 36], [17, 64], [7, 64], [3, 36]], '#58c8f5', '#2d8fd0');
+    shard([[42, 30], [49, 40], [46, 64], [35, 64], [34, 40]], '#58c8f5', '#2d8fd0');
+    shard([[26, 3], [37, 24], [33, 64], [19, 64], [15, 24]], '#9ff0ff', '#4cc0ee');
+    c.fillStyle = '#fff'; c.fillRect(22, 14, 4, 28);
   });
 
-  canvasTex(scene, 'mushroom', 40, 40, (c) => {
-    c.fillStyle = '#e8e0c8'; c.fillRect(16, 18, 8, 20);
-    c.beginPath(); c.arc(20, 20, 16, Math.PI, 0); c.closePath(); outlineFill(c, '#b388ff', '#4a148c', 3);
-    ellipse(c, 13, 13, 3, 3, '#ede7f6'); ellipse(c, 25, 10, 3, 3, '#ede7f6');
+  canvasTex(scene, 'mushroom', 44, 44, (c) => {
+    cel(c, () => { c.beginPath(); c.roundRect(17, 20, 10, 22, 4); }, '#f4ead2', '#c9b994', { sx: -3, sy: 0, lw: 3 });
+    cel(c, () => { c.beginPath(); c.arc(22, 22, 18, Math.PI, 0); c.closePath(); }, '#c59bff', '#8a5ad6', { sx: -4, sy: -5, lw: 3, hl: [14, 12, 5, 3] });
+    ellipse(c, 28, 13, 3, 3, '#f3e8ff'); ellipse(c, 16, 17, 2.5, 2.5, '#f3e8ff');
   });
 
   // ---------- FORESTA ----------
   canvasTex(scene, 'sky', W, H, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#5ec8f2'); g.addColorStop(0.6, '#bfeaf5'); g.addColorStop(1, '#fff3c4');
+    g.addColorStop(0, '#1565d8'); g.addColorStop(0.45, '#4fb3f6'); g.addColorStop(0.75, '#bfeaff'); g.addColorStop(1, '#fff1c9');
     c.fillStyle = g; c.fillRect(0, 0, w, h);
-    const r = rng(3);
-    for (let i = 0; i < 6; i++) {
-      const x = r() * w, y = 60 + r() * 180;
-      for (let k = 0; k < 5; k++) ellipse(c, x + k * 26 - 50, y + Math.sin(k) * 8, 40, 24, 'rgba(255,255,255,0.85)');
-    }
+    const s = c.createRadialGradient(1060, 120, 10, 1060, 120, 260);
+    s.addColorStop(0, 'rgba(255,255,240,1)'); s.addColorStop(0.18, 'rgba(255,250,200,0.9)'); s.addColorStop(0.4, 'rgba(255,240,180,0.25)'); s.addColorStop(1, 'rgba(255,240,180,0)');
+    c.fillStyle = s; c.fillRect(0, 0, w, h);
+    cloud(c, 260, 150, 1.25); cloud(c, 640, 90, 0.8); cloud(c, 820, 250, 1.0); cloud(c, 120, 330, 0.7); cloud(c, 1180, 300, 0.9);
+  });
+
+  // cielo al tramonto per il titolo e il finale
+  canvasTex(scene, 'sky-sunset', W, H, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#2a1a6b'); g.addColorStop(0.35, '#a03ca8'); g.addColorStop(0.65, '#ff7a59'); g.addColorStop(1, '#ffd27a');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    const s = c.createRadialGradient(640, 520, 20, 640, 520, 420);
+    s.addColorStop(0, 'rgba(255,250,220,1)'); s.addColorStop(0.2, 'rgba(255,220,150,0.8)'); s.addColorStop(1, 'rgba(255,200,120,0)');
+    c.fillStyle = s; c.fillRect(0, 0, w, h);
+    const r = rng(5);
+    for (let i = 0; i < 70; i++) { c.fillStyle = `rgba(255,255,255,${0.3 + r() * 0.6})`; c.fillRect(r() * w, r() * h * 0.35, 2, 2); }
+    cloud(c, 200, 300, 1.1, '#e07aa8'); cloud(c, 1080, 240, 1.3, '#e07aa8'); cloud(c, 700, 160, 0.7, '#c46ab0');
   });
 
   canvasTex(scene, 'far', W, H, (c, w, h) => {
-    fillRidge(c, w, h, ridge(w, 430, [30, 22, 10], 21), '#8fbcc9');
-    // vulcano con il fumo
-    c.beginPath(); c.moveTo(560, 470); c.lineTo(760, 210); c.lineTo(820, 210); c.lineTo(1020, 470); c.closePath();
-    c.fillStyle = '#7a8fa3'; c.fill();
-    c.beginPath(); c.moveTo(760, 210); c.lineTo(820, 210); c.lineTo(805, 230); c.lineTo(775, 230); c.closePath();
-    c.fillStyle = '#ff8a50'; c.fill();
-    for (let i = 0; i < 6; i++) ellipse(c, 790 + i * 14, 180 - i * 28, 26 + i * 6, 20 + i * 4, `rgba(230,230,235,${0.75 - i * 0.1})`);
-    fillRidge(c, w, h, ridge(w, 500, [24, 16, 8], 22), '#76a99a');
+    const f1 = ridge(w, 440, [34, 20, 10], 21);
+    ridgePath(c, w, h, f1); c.fillStyle = '#8eb4e8'; c.fill();
+    ridgePath(c, w, h, f1, 26); c.fillStyle = '#7aa0da'; c.fill();
+    c.beginPath(); c.moveTo(560, 480); c.lineTo(770, 205); c.lineTo(790, 205); c.lineTo(790, 480); c.closePath(); c.fillStyle = '#8796d6'; c.fill();
+    c.beginPath(); c.moveTo(790, 480); c.lineTo(790, 205); c.lineTo(812, 205); c.lineTo(1030, 480); c.closePath(); c.fillStyle = '#6672b8'; c.fill();
+    c.beginPath(); c.moveTo(770, 205); c.lineTo(812, 205); c.lineTo(800, 226); c.lineTo(780, 226); c.closePath(); c.fillStyle = '#ff7a45'; c.fill();
+    for (let i = 0; i < 5; i++) cloud(c, 795 + i * 18, 182 - i * 30, 0.32 + i * 0.07, '#cfd5ea');
+    const f2 = ridge(w, 515, [24, 14, 8], 22);
+    ridgePath(c, w, h, f2); c.fillStyle = '#6fbf9a'; c.fill();
+    ridgePath(c, w, h, f2, 18); c.fillStyle = '#5aa888'; c.fill();
   });
 
   canvasTex(scene, 'mid', W, H, (c, w, h) => {
-    const f = ridge(w, 520, [26, 18, 9, 5], 31);
-    fillRidge(c, w, h, f, '#4f8f5a');
+    const f = ridge(w, 530, [26, 16, 8, 4], 31);
+    ridgePath(c, w, h, f); c.fillStyle = '#2f8a57'; c.fill();
     const r = rng(32);
-    for (let x = 0; x < w; x += 70 + r() * 60) {
-      const y = f(x) + 10, th = 120 + r() * 120;
-      c.fillStyle = '#3d6b3f'; c.fillRect(x - 6, y - th, 12, th);
-      for (let k = 0; k < 6; k++) {
-        const a = (k / 6) * TAU;
-        ellipse(c, x + Math.cos(a) * 34, y - th + Math.sin(a) * 10, 44, 14, '#3f7d48', a);
+    const trees = [];
+    for (let x = 0; x < w; x += 80 + r() * 70) trees.push([x, f(x) + 14, 140 + r() * 130, 38 + r() * 22]);
+    const draw = (dx) => {
+      for (const [x0, y, th, rr] of trees) {
+        const x = x0 + dx;
+        c.fillStyle = '#4a3a3a'; c.fillRect(x - 6, y - th, 12, th);
+        crown(c, x - rr * 0.7, y - th + 10, rr * 0.8, '#3fa564', '#2a7a4a', 'rgba(170,240,150,0.5)');
+        crown(c, x + rr * 0.7, y - th + 14, rr * 0.75, '#3fa564', '#2a7a4a', 'rgba(170,240,150,0.5)');
+        crown(c, x, y - th - 12, rr, '#4cb86f', '#2f8a57', 'rgba(190,250,160,0.6)');
       }
-    }
+    };
+    draw(0); draw(w); draw(-w);
   });
 
   canvasTex(scene, 'near', W, H, (c, w, h) => {
     const r = rng(41);
-    const draw = (x) => {
-      const th = 380 + r() * 160;
-      c.fillStyle = '#5d4030'; c.fillRect(x - 16, h - th, 32, th);
-      for (let k = 0; k < 8; k++) {
-        const a = -Math.PI + (k / 7) * Math.PI;
-        ellipse(c, x + Math.cos(a) * 80, h - th + 20 + Math.sin(a) * -30, 100, 26, k % 2 ? '#2e7d32' : '#388e3c', a + Math.PI / 2 + Math.PI / 2);
+    const palm = (x) => {
+      const th = 400 + r() * 150, top = h - th;
+      cel(c, () => { c.beginPath(); c.moveTo(x - 16, h); c.quadraticCurveTo(x - 30, top + th / 2, x - 6, top); c.lineTo(x + 8, top); c.quadraticCurveTo(x - 12, top + th / 2, x + 16, h); c.closePath(); }, '#8a5a3c', '#5e3b28', { sx: -6, sy: 0, lw: 4 });
+      for (let k = 0; k < 7; k++) {
+        const a = -Math.PI + 0.25 + (k / 6) * (Math.PI - 0.5), len = 130 + r() * 30;
+        const ex = x + Math.cos(a) * len, ey = top + Math.sin(a) * 40 + 50;
+        cel(c, () => { c.beginPath(); c.moveTo(x, top); c.quadraticCurveTo((x + ex) / 2, top - 50, ex, ey); c.quadraticCurveTo((x + ex) / 2, top - 10, x, top + 8); c.closePath(); }, k % 2 ? '#3aa856' : '#46bd63', '#237a3c', { sx: 0, sy: -8, lw: 3 });
       }
     };
-    draw(180); draw(760); draw(1180);
-    // felci in basso
-    for (let x = 0; x < w; x += 90) ellipse(c, x, h - 10, 70, 34, '#2e6b2f');
+    palm(180); palm(770); palm(1190);
+    for (let x = -40; x < w + 40; x += 85) {
+      cel(c, () => { c.beginPath(); c.ellipse(x, h - 6, 70, 40, 0, Math.PI, TAU); c.closePath(); }, '#2f9a4c', '#1f6e36', { sx: 0, sy: -10, lw: 3 });
+    }
   });
 
   canvasTex(scene, 'grass', 128, 128, (c, w, h) => {
-    c.fillStyle = '#8d5a3b'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#b06b3f'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#93552f'; c.fillRect(0, 70, w, h - 70);
     const r = rng(51);
-    for (let i = 0; i < 18; i++) ellipse(c, r() * w, 40 + r() * 80, 6 + r() * 10, 4 + r() * 6, 'rgba(110,70,45,0.8)');
-    c.fillStyle = '#5bb04a'; c.fillRect(0, 0, w, 26);
-    c.fillStyle = '#7ccc5e'; c.fillRect(0, 0, w, 10);
-    for (let x = 0; x < w; x += 16) {
-      c.beginPath(); c.moveTo(x, 26); c.lineTo(x + 8, 36); c.lineTo(x + 16, 26); c.closePath();
-      c.fillStyle = '#5bb04a'; c.fill();
-    }
+    for (let i = 0; i < 10; i++) { const x = r() * w, y = 50 + r() * 70, rr = 6 + r() * 8; cel(c, () => { c.beginPath(); c.ellipse(x, y, rr, rr * 0.6, 0, 0, TAU); }, '#c98656', '#8a4f2c', { sx: -2, sy: -2, lw: 2 }); }
+    c.fillStyle = '#3db152'; c.fillRect(0, 0, w, 30);
+    c.fillStyle = '#7ee06a'; c.fillRect(0, 0, w, 9);
+    c.fillStyle = '#3db152';
+    for (let x = 0; x < w; x += 16) { c.beginPath(); c.moveTo(x, 29); c.lineTo(x + 8, 42); c.lineTo(x + 16, 29); c.closePath(); c.fill(); }
+    c.fillStyle = 'rgba(60,30,10,0.25)'; c.fillRect(0, 42, w, 6);
   });
 
   canvasTex(scene, 'log', 64, 40, (c, w, h) => {
-    c.fillStyle = '#8b5a2b'; c.fillRect(0, 4, w, h - 8);
-    c.fillStyle = '#a8743e'; c.fillRect(0, 4, w, 8);
-    c.strokeStyle = '#5d3a1a'; c.lineWidth = 2;
-    for (let x = 8; x < w; x += 20) { c.beginPath(); c.moveTo(x, 14); c.lineTo(x + 10, 30); c.stroke(); }
-    c.fillStyle = '#6fbf4a'; c.fillRect(0, 0, w, 6);
+    c.fillStyle = '#9b5d33'; c.fillRect(0, 6, w, h - 10);
+    c.fillStyle = '#c98250'; c.fillRect(0, 6, w, 9);
+    c.fillStyle = '#7a4524'; c.fillRect(0, h - 12, w, 8);
+    c.strokeStyle = '#5a3218'; c.lineWidth = 2;
+    for (let x = 6; x < w; x += 20) { c.beginPath(); c.moveTo(x, 18); c.lineTo(x + 12, 26); c.stroke(); }
+    c.fillStyle = '#5fd06a'; c.fillRect(0, 0, w, 7);
+    c.fillStyle = 'rgba(40,20,8,0.35)'; c.fillRect(0, h - 4, w, 4);
   });
 
-  const fruit = (key, body, leaf) => canvasTex(scene, key, 44, 48, (c) => {
-    c.beginPath(); c.arc(22, 28, 17, 0, TAU); outlineFill(c, body, '#5b2c0f', 3);
-    ellipse(c, 15, 22, 5, 7, 'rgba(255,255,255,0.55)');
-    c.fillStyle = '#5d3a1a'; c.fillRect(20, 5, 4, 9);
-    ellipse(c, 30, 9, 9, 4, leaf, -0.4);
+  const fruit = (key, base, shade, leaf) => canvasTex(scene, key, 48, 52, (c) => {
+    cel(c, () => { c.beginPath(); c.arc(24, 30, 18, 0, TAU); }, base, shade, { sx: -5, sy: -6, lw: 3.5, hl: [17, 22, 6, 4] });
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(15, 23, 2.5, 0, TAU); c.fill();
+    c.fillStyle = '#5d3a1a'; c.fillRect(22, 6, 4, 9);
+    cel(c, () => { c.beginPath(); c.ellipse(33, 10, 10, 5, -0.4, 0, TAU); }, leaf, '#2e7d32', { sx: 0, sy: -2, lw: 2.5 });
   });
-  fruit('fruit0', '#ff7043', '#43a047');
-  fruit('fruit1', '#ffca28', '#43a047');
-  fruit('fruit2', '#ec407a', '#2e7d32');
+  fruit('fruit0', '#ff6b3d', '#d23b2a', '#5fd06a');
+  fruit('fruit1', '#ffd23f', '#f29a1a', '#5fd06a');
+  fruit('fruit2', '#ff5fa2', '#c9306f', '#46bd63');
 
-  canvasTex(scene, 'star', 28, 28, (c) => {
-    c.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? 6 : 13;
-      c.lineTo(14 + Math.cos(a) * rr, 14 + Math.sin(a) * rr);
-    }
-    c.closePath(); outlineFill(c, '#ffeb3b', '#f57f17', 2);
+  canvasTex(scene, 'star', 32, 32, (c) => {
+    cel(c, () => { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? 6.5 : 14; c.lineTo(16 + Math.cos(a) * rr, 16 + Math.sin(a) * rr); } c.closePath(); }, '#fff27a', '#ffb627', { sx: -2, sy: -3, lw: 2.5 });
   });
 
   // Trici: triceratopo verde, goffo e sorridente (guarda a destra)
-  canvasTex(scene, 'trici', 240, 160, (c) => {
-    c.beginPath(); c.moveTo(40, 92); c.quadraticCurveTo(-4, 110, 6, 128); c.quadraticCurveTo(40, 116, 70, 116); outlineFill(c, '#7cb342');
-    [[66, 120], [96, 124], [128, 124], [154, 120]].forEach(([x, y]) => { c.beginPath(); c.roundRect(x - 12, y - 10, 24, 34, 8); outlineFill(c, '#689f38'); });
-    c.beginPath(); c.ellipse(112, 98, 72, 44, 0, 0, TAU); outlineFill(c, '#7cb342');
-    ellipse(c, 112, 112, 52, 22, '#c5e1a5');
-    [[90, 70], [120, 62], [148, 72]].forEach(([x, y]) => ellipse(c, x, y, 10, 7, '#558b2f'));
-    c.beginPath(); c.arc(176, 70, 40, Math.PI * 0.95, Math.PI * 2.05); outlineFill(c, '#ffb74d');
-    c.beginPath(); c.ellipse(190, 88, 36, 28, 0, 0, TAU); outlineFill(c, '#8bc34a');
-    const horn = (x, y, dx, dy) => { c.beginPath(); c.moveTo(x - 6, y); c.lineTo(x + dx, y + dy); c.lineTo(x + 6, y); c.closePath(); outlineFill(c, '#fffde7', '#2b1d0e', 3); };
-    horn(186, 64, 14, -30); horn(204, 64, 18, -28); horn(220, 86, 18, -8);
-    eye(c, 196, 80, 11);
-    c.beginPath(); c.arc(206, 98, 12, 0.15 * Math.PI, 0.8 * Math.PI); c.lineWidth = 4; c.strokeStyle = '#2b1d0e'; c.stroke();
-    ellipse(c, 184, 98, 6, 4, 'rgba(255,120,120,0.6)');
+  canvasTex(scene, 'trici', 250, 170, (c) => {
+    const G = '#6fd46a', GS = '#3d9a4d';
+    cel(c, () => { c.beginPath(); c.moveTo(44, 96); c.quadraticCurveTo(0, 112, 8, 134); c.quadraticCurveTo(44, 122, 74, 120); }, G, GS, { sx: 0, sy: -6 });
+    for (const [x, y] of [[70, 124], [100, 128], [132, 128], [158, 124]]) cel(c, () => { c.beginPath(); c.roundRect(x - 13, y - 12, 26, 38, 9); }, '#5cc05c', '#358a43', { sx: -4, sy: 0, lw: 4 });
+    cel(c, () => { c.beginPath(); c.ellipse(116, 100, 74, 46, 0, 0, TAU); }, G, GS, { hl: [90, 72, 30, 10] });
+    ellipse(c, 118, 118, 52, 18, '#d8f5b8');
+    for (const [x, y] of [[92, 72], [122, 64], [150, 74]]) ellipse(c, x, y, 10, 6, '#4aa957');
+    cel(c, () => { c.beginPath(); c.arc(180, 70, 42, Math.PI * 0.95, Math.PI * 2.05); c.closePath(); }, '#ffb347', '#f07a2a', { sx: 0, sy: -8, hl: [166, 46, 12, 5] });
+    cel(c, () => { c.beginPath(); c.ellipse(194, 90, 38, 30, 0, 0, TAU); }, '#7ee07a', GS, { hl: [182, 74, 12, 5] });
+    const horn = (x, y, dx, dy) => cel(c, () => { c.beginPath(); c.moveTo(x - 7, y); c.lineTo(x + dx, y + dy); c.lineTo(x + 7, y); c.closePath(); }, '#fffbe6', '#e6d7a8', { sx: -2, sy: 0, lw: 3 });
+    horn(188, 64, 14, -32); horn(208, 64, 18, -30); horn(226, 88, 20, -8);
+    animeEye(c, 200, 82, 13, '#3a6b1e', 0.3);
+    blush(c, 186, 101);
+    c.beginPath(); c.arc(212, 100, 12, 0.15 * Math.PI, 0.85 * Math.PI); c.lineWidth = 4; c.strokeStyle = INK; c.stroke();
   });
 
   // Rexy: piccolo T-rex arancione con le braccine corte
-  canvasTex(scene, 'rexy', 200, 210, (c) => {
-    c.beginPath(); c.moveTo(70, 130); c.quadraticCurveTo(10, 150, 4, 190); c.quadraticCurveTo(50, 170, 90, 160); outlineFill(c, '#ff8a3d');
-    [[78, 178], [118, 178]].forEach(([x, y]) => { c.beginPath(); c.roundRect(x - 14, y - 18, 28, 34, 8); outlineFill(c, '#f4772a'); ellipse(c, x + 6, y + 16, 18, 8, '#f4772a'); });
-    c.beginPath(); c.ellipse(100, 130, 50, 56, 0, 0, TAU); outlineFill(c, '#ff8a3d');
-    ellipse(c, 108, 140, 30, 38, '#ffe0b2');
-    c.beginPath(); c.ellipse(130, 62, 56, 42, -0.1, 0, TAU); outlineFill(c, '#ff9a4d');
-    c.beginPath(); c.moveTo(118, 82); c.quadraticCurveTo(150, 100, 184, 76); c.lineWidth = 4; c.strokeStyle = '#2b1d0e'; c.stroke();
-    [[140, 88], [160, 86]].forEach(([x, y]) => { c.beginPath(); c.moveTo(x, y); c.lineTo(x + 5, y + 9); c.lineTo(x + 10, y); c.closePath(); outlineFill(c, '#ffffff', '#2b1d0e', 2); });
-    eye(c, 140, 50, 14, 0.4);
-    ellipse(c, 176, 56, 4, 3, '#2b1d0e');
-    [[128, 112], [140, 116]].forEach(([x, y]) => { c.beginPath(); c.roundRect(x, y, 16, 8, 4); outlineFill(c, '#ff8a3d', '#2b1d0e', 3); });
-    [[96, 24], [112, 18], [128, 18]].forEach(([x, y]) => ellipse(c, x, y + 4, 7, 6, '#e65100'));
+  canvasTex(scene, 'rexy', 210, 220, (c) => {
+    const O = '#ff9447', OS = '#e0602a';
+    cel(c, () => { c.beginPath(); c.moveTo(72, 134); c.quadraticCurveTo(10, 154, 4, 196); c.quadraticCurveTo(52, 176, 92, 164); }, O, OS, { sx: 0, sy: -6 });
+    for (const [x, y] of [[80, 182], [122, 182]]) {
+      cel(c, () => { c.beginPath(); c.roundRect(x - 15, y - 20, 30, 36, 9); }, '#ff8a3d', OS, { sx: -4, sy: 0, lw: 4 });
+      cel(c, () => { c.beginPath(); c.ellipse(x + 6, y + 16, 19, 8, 0, 0, TAU); }, '#ff8a3d', OS, { sx: 0, sy: -3, lw: 4 });
+    }
+    cel(c, () => { c.beginPath(); c.ellipse(104, 134, 52, 58, 0, 0, TAU); }, O, OS, { hl: [84, 102, 14, 26, 0.2] });
+    ellipse(c, 112, 146, 30, 38, '#ffe4c4');
+    cel(c, () => { c.beginPath(); c.ellipse(134, 64, 60, 44, -0.1, 0, TAU); }, '#ffa05a', OS, { hl: [112, 36, 22, 8] });
+    c.beginPath(); c.moveTo(120, 86); c.quadraticCurveTo(154, 106, 190, 80); c.lineWidth = 4.5; c.strokeStyle = INK; c.stroke();
+    for (const [x, y] of [[144, 92], [164, 90]]) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + 5, y + 10); c.lineTo(x + 10, y); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2; c.stroke(); }
+    animeEye(c, 146, 52, 16, '#7a3b10', 0.35);
+    blush(c, 166, 74, 0.9);
+    ellipse(c, 182, 58, 4, 3, INK);
+    for (const [x, y] of [[132, 116], [144, 120]]) cel(c, () => { c.beginPath(); c.roundRect(x, y, 18, 9, 4); }, O, OS, { sx: 0, sy: -2, lw: 3 });
+    for (const [x, y] of [[98, 26], [116, 18], [134, 18]]) cel(c, () => { c.beginPath(); c.moveTo(x - 7, y + 10); c.lineTo(x, y - 4); c.lineTo(x + 7, y + 10); c.closePath(); }, '#ffd23f', '#f29a1a', { sx: 0, sy: 0, lw: 3 });
   });
 
   // Ptero: pterodattilo viola, due fotogrammi per il battito d'ali
-  const ptero = (key, up) => canvasTex(scene, key, 220, 140, (c) => {
-    const wy = up ? 10 : 120;
-    c.beginPath(); c.moveTo(80, 70); c.lineTo(20, wy); c.lineTo(110, 78); c.closePath(); outlineFill(c, '#9575cd');
-    c.beginPath(); c.moveTo(120, 70); c.lineTo(190, wy); c.lineTo(110, 80); c.closePath(); outlineFill(c, '#7e57c2');
-    c.beginPath(); c.ellipse(108, 76, 34, 20, 0, 0, TAU); outlineFill(c, '#b39ddb');
-    c.beginPath(); c.moveTo(138, 62); c.lineTo(214, 74); c.lineTo(138, 82); c.closePath(); outlineFill(c, '#ffcc80');
-    c.beginPath(); c.moveTo(128, 56); c.lineTo(96, 38); c.lineTo(136, 64); c.closePath(); outlineFill(c, '#7e57c2');
-    eye(c, 136, 66, 9, 0.4);
+  const ptero = (key, up) => canvasTex(scene, key, 230, 150, (c) => {
+    const wy = up ? 12 : 128;
+    cel(c, () => { c.beginPath(); c.moveTo(84, 74); c.lineTo(20, wy); c.lineTo(114, 82); c.closePath(); }, '#a98bf0', '#7d5ad6', { sx: 0, sy: up ? 6 : -6, lw: 4 });
+    cel(c, () => { c.beginPath(); c.moveTo(124, 74); c.lineTo(198, wy); c.lineTo(114, 84); c.closePath(); }, '#9a78e8', '#6b45c4', { sx: 0, sy: up ? 6 : -6, lw: 4 });
+    cel(c, () => { c.beginPath(); c.ellipse(112, 80, 36, 21, 0, 0, TAU); }, '#c6b2ff', '#8f72e0', { hl: [100, 70, 12, 4] });
+    cel(c, () => { c.beginPath(); c.moveTo(142, 66); c.lineTo(222, 78); c.lineTo(142, 86); c.closePath(); }, '#ffd08a', '#f0a050', { sx: 0, sy: -3, lw: 4 });
+    cel(c, () => { c.beginPath(); c.moveTo(132, 60); c.lineTo(96, 38); c.lineTo(140, 68); c.closePath(); }, '#8a68e0', '#6b45c4', { sx: 0, sy: -2, lw: 3 });
+    animeEye(c, 140, 70, 10, '#4b2a8a', 0.35);
   });
   ptero('ptero0', true);
   ptero('ptero1', false);
 
-  canvasTex(scene, 'nest', 220, 80, (c) => {
-    c.beginPath(); c.ellipse(110, 46, 104, 30, 0, 0, TAU); outlineFill(c, '#a1887f', '#4e342e', 4);
-    c.strokeStyle = '#6d4c41'; c.lineWidth = 3;
-    for (let i = 0; i < 14; i++) { c.beginPath(); c.moveTo(14 + i * 14, 30 + (i % 3) * 8); c.lineTo(30 + i * 14, 60 - (i % 2) * 10); c.stroke(); }
+  canvasTex(scene, 'nest', 230, 86, (c) => {
+    cel(c, () => { c.beginPath(); c.ellipse(115, 50, 108, 32, 0, 0, TAU); }, '#c49a6c', '#8a6440', { sx: 0, sy: -8, lw: 4 });
+    c.strokeStyle = '#6e4a2a'; c.lineWidth = 3;
+    for (let i = 0; i < 15; i++) { c.beginPath(); c.moveTo(16 + i * 14, 34 + (i % 3) * 8); c.lineTo(32 + i * 14, 64 - (i % 2) * 10); c.stroke(); }
   });
 
-  canvasTex(scene, 'egg', 110, 140, (c) => {
-    c.beginPath(); c.ellipse(55, 76, 48, 60, 0, 0, TAU); outlineFill(c, '#fff8e1', '#4e342e', 4);
-    [[36, 54, 10], [70, 80, 13], [46, 104, 8], [76, 40, 7]].forEach(([x, y, r]) => ellipse(c, x, y, r, r * 0.8, '#81c784'));
-    ellipse(c, 38, 40, 8, 14, 'rgba(255,255,255,0.8)');
+  canvasTex(scene, 'egg', 120, 150, (c) => {
+    cel(c, () => { c.beginPath(); c.ellipse(60, 82, 50, 62, 0, 0, TAU); }, '#fffaf0', '#e4d6c0', { sx: -8, sy: -10, lw: 4.5, hl: [42, 46, 9, 16, 0.3], light: 'rgba(255,255,255,0.95)' });
+    for (const [x, y, r] of [[40, 62, 10], [76, 88, 13], [50, 112, 8], [82, 48, 7]]) cel(c, () => { c.beginPath(); c.ellipse(x, y, r, r * 0.8, 0, 0, TAU); }, '#7ee07a', '#4aa957', { sx: -2, sy: -2, lw: 0 });
   });
 
-  canvasTex(scene, 'baby', 110, 90, (c) => {
-    c.beginPath(); c.ellipse(55, 50, 40, 34, 0, 0, TAU); outlineFill(c, '#aed581');
-    eye(c, 40, 42, 10, 0.2); eye(c, 70, 42, 10, -0.1);
-    c.beginPath(); c.arc(55, 58, 10, 0.1 * Math.PI, 0.9 * Math.PI); c.lineWidth = 3; c.strokeStyle = '#2b1d0e'; c.stroke();
-    // guscio rotto in testa
-    c.beginPath(); c.moveTo(22, 26); c.lineTo(34, 8); c.lineTo(44, 22); c.lineTo(56, 4); c.lineTo(68, 22); c.lineTo(78, 8); c.lineTo(88, 26); c.closePath();
-    outlineFill(c, '#fff8e1', '#4e342e', 3);
+  canvasTex(scene, 'baby', 120, 100, (c) => {
+    cel(c, () => { c.beginPath(); c.ellipse(60, 56, 42, 36, 0, 0, TAU); }, '#a8ec8a', '#6cc46a', { hl: [44, 34, 12, 6] });
+    animeEye(c, 44, 50, 12, '#2f6b1e', 0.15); animeEye(c, 76, 50, 12, '#2f6b1e', -0.05);
+    blush(c, 34, 68, 0.8); blush(c, 86, 68, 0.8);
+    c.beginPath(); c.arc(60, 66, 9, 0.1 * Math.PI, 0.9 * Math.PI); c.lineWidth = 3; c.strokeStyle = INK; c.stroke();
+    cel(c, () => { c.beginPath(); c.moveTo(24, 30); c.lineTo(36, 10); c.lineTo(46, 25); c.lineTo(60, 6); c.lineTo(72, 25); c.lineTo(84, 10); c.lineTo(96, 30); c.closePath(); }, '#fffaf0', '#e4d6c0', { sx: 0, sy: -4, lw: 3 });
+  });
+
+  // sfondo della scelta del personaggio: due pannelli divisi in diagonale
+  canvasTex(scene, 'select-bg', W, H, (c, w, h) => {
+    const half = (pts, c0, c1, dot) => {
+      c.save(); c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.clip();
+      const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, c0); g.addColorStop(1, c1);
+      c.fillStyle = g; c.fillRect(0, 0, w, h);
+      const r = rng(c0.length * 7 + 3);
+      for (let i = 0; i < 26; i++) {
+        const x = r() * w, y = r() * h, rr = 20 + r() * 70;
+        const b = c.createRadialGradient(x, y, 0, x, y, rr); b.addColorStop(0, dot); b.addColorStop(1, 'rgba(255,255,255,0)');
+        c.fillStyle = b; c.beginPath(); c.arc(x, y, rr, 0, TAU); c.fill();
+      }
+      const v = c.createRadialGradient(w / 2, h / 2, 100, w / 2, h / 2, w * 0.7); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(20,8,0,0.45)');
+      c.fillStyle = v; c.fillRect(0, 0, w, h);
+      c.restore();
+    };
+    half([[0, 0], [700, 0], [580, h], [0, h]], '#f0a040', '#a8461e', 'rgba(255,235,170,0.35)');
+    half([[700, 0], [w, 0], [w, h], [580, h]], '#3fa7b8', '#1d4f7a', 'rgba(200,250,255,0.3)');
+    c.beginPath(); c.moveTo(700, 0); c.lineTo(580, h); c.lineWidth = 16; c.strokeStyle = '#ffffff'; c.stroke();
+    c.lineWidth = 4; c.strokeStyle = 'rgba(60,30,10,0.5)'; c.stroke();
+  });
+}
+
+// Logo del titolo: va creato dopo il caricamento del font.
+export function makeLogo(scene) {
+  if (scene.textures.exists('logo')) return;
+  canvasTex(scene, 'logo', 900, 240, (c, w) => {
+    c.translate(w / 2, 160);
+    c.transform(1, 0, -0.18, 1, 0, 0); // corsivo dinamico
+    c.font = '700 150px Fredoka, sans-serif';
+    c.textAlign = 'center'; c.lineJoin = 'round';
+    const t = 'RIKY & LEO';
+    c.lineWidth = 34; c.strokeStyle = INK; c.strokeText(t, 0, 0);
+    c.lineWidth = 18; c.strokeStyle = '#ffffff'; c.strokeText(t, 0, 0);
+    const g = c.createLinearGradient(0, -110, 0, 10);
+    g.addColorStop(0, '#fff27a'); g.addColorStop(0.5, '#ffb627'); g.addColorStop(0.52, '#ff8a1f'); g.addColorStop(1, '#ff5a1f');
+    c.fillStyle = g; c.fillText(t, 0, 0);
+    c.save(); c.beginPath(); c.rect(-500, -130, 1000, 70); c.clip();
+    c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillText(t, 0, 0); c.restore();
   });
 }
