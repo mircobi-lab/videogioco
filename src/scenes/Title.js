@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { music } from '../lib/music.js';
 import { W, H } from '../config.js';
 import { textStyle } from '../lib/Level.js';
 import { unlockAudio, sfx } from '../lib/sfx.js';
@@ -49,6 +50,7 @@ export class Title extends Phaser.Scene {
     const go = () => {
       unlockAudio();
       sfx.swap();
+      music.play('title');
       const s = this.scale;
       const ios = /iPhone|iPod/.test(navigator.userAgent);
       if (!ios && s.fullscreenAvailable && !s.isFullscreen && this.sys.game.device.input.touch) {

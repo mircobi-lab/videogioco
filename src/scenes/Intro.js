@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { music } from '../lib/music.js';
 import { W, H, HEROES, other } from '../config.js';
 import { textStyle } from '../lib/Level.js';
 import { sfx } from '../lib/sfx.js';
@@ -9,6 +10,7 @@ export class Intro extends Phaser.Scene {
   constructor() { super('Intro'); }
 
   create() {
+    music.play('cave');
     const hero = this.registry.get('hero') || 'riky';
     const buddy = other(hero);
     const lines = [

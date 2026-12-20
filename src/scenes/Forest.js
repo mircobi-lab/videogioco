@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { music } from '../lib/music.js';
 import { W, H } from '../config.js';
 import { Level, textStyle } from '../lib/Level.js';
 import { sfx } from '../lib/sfx.js';
@@ -82,6 +83,7 @@ export class Forest extends Level {
   constructor() { super('Forest'); }
 
   create() {
+    music.play('forest');
     this.add.image(0, 0, 'sky').setOrigin(0).setScrollFactor(0);
     this.far = this.add.tileSprite(0, 0, W, H, 'far').setOrigin(0).setScrollFactor(0);
     this.mid = this.add.tileSprite(0, 0, W, H, 'mid').setOrigin(0).setScrollFactor(0);
@@ -207,6 +209,7 @@ export class Forest extends Level {
       targets: this.egg, angle: { from: -14, to: 14 }, duration: 110, yoyo: true, repeat: 6,
       onComplete: () => {
         this.egg.setVisible(false);
+        music.stop();
         sfx.win();
         this.cameras.main.flash(250, 255, 255, 255);
         sparkle(this, this.nestX, GROUND - 80, 0xfff27a, 16);

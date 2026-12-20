@@ -22,6 +22,13 @@
         align-items: center; justify-content: center; text-align: center; padding: 24px;
       }
       #ruota span { font-size: 64px; display: block; margin-bottom: 12px; }
+      #musica {
+        position: fixed; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+        z-index: 5; width: 48px; height: 48px; border-radius: 24px; border: 3px solid rgba(255,255,255,0.8);
+        background: rgba(26,15,8,0.45); color: #fff; font: 600 24px/1 system-ui, sans-serif; cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #musica.off { opacity: 0.6; text-decoration: line-through; }
       @media (orientation: portrait) and (max-width: 900px) {
         #ruota { display: flex; }
       }
@@ -29,6 +36,7 @@
   </head>
   <body>
     <div id="game"></div>
+    <button id="musica" type="button" aria-label="Musica sì o no" title="Musica">♪</button>
     <div id="ruota"><div><span>📱↻</span>Gira il telefono in orizzontale per giocare</div></div>
     <script type="module" src="./src/main.js"></script>
   </body>

@@ -30,6 +30,8 @@ e si apre a tutto schermo come un'app.
   figura grande per la scelta, ritratto per i dialoghi). Il resto (antro, foresta, dinosauri, frutti,
   effetti) è disegnato nel codice in `src/lib/textures.js` con luci e ombre morbide nello stesso stile
 - Effetti sonori sintetizzati al volo con la Web Audio API (`src/lib/sfx.js`)
+- Musiche originali suonate dal vivo da un piccolo sequencer (`src/lib/music.js`): titolo, grotta,
+  foresta, kart (accelera all'ultimo giro), sprint, finale. Il tasto ♪ in basso le spegne e riaccende
 - Carattere [Fredoka](https://github.com/google/fonts/tree/main/ofl/fredoka), licenza SIL OFL (`public/fonts/OFL-Fredoka.txt`)
 
 | Cartella | Contenuto |

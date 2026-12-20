@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { music } from '../lib/music.js';
 import { W, H, HEROES } from '../config.js';
 import { textStyle } from '../lib/Level.js';
 import { unlockAudio, sfx } from '../lib/sfx.js';
@@ -12,6 +13,7 @@ export class Select extends Phaser.Scene {
   constructor() { super('Select'); }
 
   create() {
+    music.play('title');
     this.registry.set('crystals', 0);
     this.registry.set('fruits', 0);
     this.registry.set('result', null);

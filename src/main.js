@@ -10,6 +10,7 @@ import { Kart } from './scenes/Kart.js';
 import { Sprint } from './scenes/Sprint.js';
 import { Menu } from './scenes/Menu.js';
 import { W, H } from './config.js';
+import { music } from './lib/music.js';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -31,5 +32,13 @@ const game = new Phaser.Game({
   scene: [Boot, Title, Menu, Select, Intro, Cave, Forest, Kart, Sprint, End],
 });
 
+// pulsante per accendere e spegnere la musica (la scelta viene ricordata)
+const btn = document.getElementById('musica');
+if (btn) {
+  btn.classList.toggle('off', music.muted);
+  btn.addEventListener('pointerdown', (e) => { e.stopPropagation(); btn.classList.toggle('off', music.toggleMute()); });
+}
+
 // utile per i test dal browser
 window.__game = game;
+window.__music = music;

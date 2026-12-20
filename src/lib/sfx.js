@@ -1,5 +1,8 @@
 // Effetti sonori sintetizzati con la Web Audio API: niente file da scaricare.
 let ctx = null;
+const unlockHooks = [];
+// chi ha bisogno dell'audio (la musica) si registra qui e parte al primo tocco
+export function onAudioUnlock(f) { if (ctx) f(ctx); else unlockHooks.push(f); }
 let master = null;
 
 export function unlockAudio() {
@@ -10,6 +13,7 @@ export function unlockAudio() {
     master = ctx.createGain();
     master.gain.value = 0.35;
     master.connect(ctx.destination);
+    unlockHooks.forEach((f) => f(ctx));
   }
   if (ctx.state === 'suspended') ctx.resume();
 }

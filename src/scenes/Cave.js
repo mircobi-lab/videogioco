@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { music } from '../lib/music.js';
 import { W, H } from '../config.js';
 import { Level, textStyle } from '../lib/Level.js';
 import { Ambient } from '../lib/fx.js';
@@ -11,6 +12,7 @@ export class Cave extends Level {
   constructor() { super('Cave'); }
 
   create() {
+    music.play('cave');
     this.bg = this.add.tileSprite(0, 0, W, H, 'cave-bg').setOrigin(0).setScrollFactor(0);
     this.solids = this.physics.add.staticGroup();
 

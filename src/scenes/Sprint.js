@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { music } from '../lib/music.js';
 import { W, H, HEROES } from '../config.js';
 import { Level, textStyle } from '../lib/Level.js';
 import { Dino } from './Forest.js';
@@ -94,8 +95,9 @@ export class Sprint extends Level {
       const t = this.add.text(W / 2, H / 2 - 60, txt, { ...textStyle(120, high ? '#7ee06a' : '#ffffff'), strokeThickness: 16 }).setOrigin(0.5).setScrollFactor(0).setDepth(1200).setScale(2).setAlpha(0);
       this.tweens.add({ targets: t, scale: 1, alpha: 1, duration: 200, ease: 'Back.Out' });
       this.tweens.add({ targets: t, alpha: 0, delay: 500, duration: 200, onComplete: () => t.destroy() });
-      if (high) this.running = true;
+      if (high) { this.running = true; music.play('sprint'); }
     });
+    music.stop();
     go('PRONTI...', 500, false);
     go('VIA!', 1400, true);
     this.time.delayedCall(2300, () => this.talk('hero', 'Si corre! Prendi la rincorsa!', 1600));
@@ -238,6 +240,7 @@ export class Sprint extends Level {
   finish() {
     this.done = true;
     this.running = false;
+    music.stop();
     this.pawn.body.setVelocity(300, 0);
     sfx.win();
     this.cameras.main.flash(250, 255, 255, 255);

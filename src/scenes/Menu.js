@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { music } from '../lib/music.js';
 import { W, H } from '../config.js';
 import { textStyle } from '../lib/Level.js';
 import { unlockAudio, sfx } from '../lib/sfx.js';
@@ -15,6 +16,7 @@ export class Menu extends Phaser.Scene {
   constructor() { super('Menu'); }
 
   create() {
+    music.play('title');
     this.add.image(0, 0, 'sky-sunset').setOrigin(0);
     this.add.tileSprite(0, 0, W, H, 'far').setOrigin(0).setTint(0xb07aa8);
     this.add.tileSprite(0, 0, W, H, 'mid').setOrigin(0).setTint(0x6a4a6a);

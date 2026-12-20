@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { music } from '../lib/music.js';
 import { W, H, HEROES, other } from '../config.js';
 import { Controls } from '../lib/controls.js';
 import { textStyle } from '../lib/Level.js';
@@ -77,6 +78,7 @@ export class Kart extends Phaser.Scene {
     this.makeHud();
     this.engine = makeEngine();
     this.events.once('shutdown', () => this.engine.stop());
+    music.stop();
     this.countdown();
     this.cameras.main.fadeIn(500, 0, 0, 0);
   }
@@ -167,7 +169,7 @@ export class Kart extends Phaser.Scene {
       this.tweens.add({ targets: t, scale: 1, alpha: 1, duration: 220, ease: 'Back.Out' });
       this.tweens.add({ targets: t, alpha: 0, scale: 0.7, delay: 560, duration: 220, onComplete: () => t.destroy() });
       sfx.beep(i === 3);
-      if (i === 3) this.started = true;
+      if (i === 3) { this.started = true; music.play('kart'); }
     }));
   }
 
@@ -411,6 +413,7 @@ export class Kart extends Phaser.Scene {
   passLine() {
     this.lap++;
     if (this.lap >= LAPS && !this.finished) return this.finish();
+    if (this.lap === LAPS - 1) music.setTempo(1.12);
     if (this.lap === LAPS - 1) popText(this, W / 2, H / 2 - 80, 'ULTIMO GIRO!', 64, '#ff8c1a', true, 970);
     else popText(this, W / 2, H / 2 - 80, `GIRO ${this.lap + 1}`, 64, '#ffffff', true, 970);
     sfx.beep(true);
@@ -462,6 +465,7 @@ export class Kart extends Phaser.Scene {
 
   finish() {
     this.finished = true;
+    music.stop();
     const place = this.lastPlace || this.place();
     sfx.win();
     this.cameras.main.flash(300, 255, 255, 255);

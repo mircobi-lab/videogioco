@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { music } from '../lib/music.js';
 import { W, H, HEROES, other } from '../config.js';
 import { textStyle } from '../lib/Level.js';
 import { sfx } from '../lib/sfx.js';
@@ -8,6 +9,7 @@ export class End extends Phaser.Scene {
   constructor() { super('End'); }
 
   create() {
+    music.play('win');
     const hero = this.registry.get('hero') || 'riky';
     const buddy = other(hero);
     this.add.image(0, 0, 'sky-sunset').setOrigin(0);
