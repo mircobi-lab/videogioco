@@ -1,0 +1,8 @@
+{
+  "appId": "it.mbstudio91.rikyeleo",
+  "appName": "Riky & Leo",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#0b1a0c"
+  }
+}

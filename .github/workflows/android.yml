@@ -1,0 +1,59 @@
+name: App Android
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Progetto Android (Capacitor)
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          npx cap add android
+          npx capacitor-assets generate --android --iconBackgroundColor '#1b5e20' --iconBackgroundColorDark '#1b5e20' --splashBackgroundColor '#0b1a0c' --splashBackgroundColorDark '#0b1a0c'
+          node android-extra/patch.mjs
+          npx cap sync android
+          # chiave di firma fissa: ogni nuova versione si installa sopra la precedente
+          mkdir -p ~/.android && cp android-extra/debug.keystore ~/.android/debug.keystore
+      - name: Compila l'APK
+        run: cd android && ./gradlew assembleDebug --no-daemon --stacktrace
+      - name: Prepara il file
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk RikyELeo.apk
+      # pacchetto scaricabile da Actions > ultimo run > Artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: riky-e-leo-android
+          path: RikyELeo.apk
+      # e scaricabile direttamente dal telefono nella pagina Release
+      - name: Pubblica nella Release "android"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="Versione 1.0.${{ github.run_number }} del gioco Riky & Leo per Android (8.0 o più recente). Scarica RikyELeo.apk dal telefono e aprilo per installarlo."
+          if ! gh release view android > /dev/null 2>&1; then
+            gh release create android --title "Riky & Leo per Android" --notes "$NOTES" --latest
+          fi
+          gh release upload android RikyELeo.apk --clobber
+          gh release edit android --notes "$NOTES"

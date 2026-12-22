@@ -60,6 +60,20 @@ Scorciatoie per provare una scena: `?scena=Menu`, `?scena=Kart`, `?scena=Sprint`
 per scegliere l'eroe: `&eroe=riky` o `&eroe=leo`.
 Per vedere i pulsanti touch anche da computer: `?touch`.
 
+## App Android
+A ogni push su `main` GitHub Actions crea anche l'app Android (Android 8.0 o più recente) con
+[Capacitor](https://capacitorjs.com) 9 e la pubblica nella Release **android**:
+https://github.com/mircobi-lab/videogioco/releases/tag/android
+
+Per installarla: dal telefono apri il link, scarica `RikyELeo.apk`, aprilo e consenti l'installazione
+"da origini sconosciute" quando Android lo chiede. Le versioni nuove si installano sopra le vecchie.
+L'app è sempre in orizzontale, a tutto schermo e tiene lo schermo acceso durante il gioco.
+
+- `capacitor.config.json`: nome e identificativo dell'app (`it.mbstudio91.rikyeleo`)
+- `assets/`: icona e schermata d'avvio da cui si generano tutte le misure
+- `android-extra/`: attività a tutto schermo, script che adatta il progetto e chiave di firma di
+  prova (`debug.keystore`, password `android`). Per pubblicare sul Play Store serve una chiave vera.
+
 ## Compilazione
 Non serve compilare in locale: a ogni push su `main` GitHub Actions compila il gioco e
 lo pubblica su GitHub Pages. Il pacchetto pronto (cartella `dist`) si scarica anche da
