@@ -598,3 +598,5 @@ export function makeExtraTextures(scene) {
     c.font = '700 40px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#ffd23f'; c.fillText('ARRIVO', w / 2, 64);
   });
 }
+
+export { canvasTex, cel, ellipse, rng, animeEye, blush };

@@ -13,6 +13,19 @@ Dopo il titolo si sceglie a cosa giocare, poi il personaggio (Riky salta di più
 - **SPRINT**: corsa velocissima contro il tempo, con slancio, salto a palla, molle, rampe,
   acceleratori e giri della morte (servono la rincorsa). I cristalli si raccolgono al volo.
 
+- **STORMO** (stile Space Invaders): lo stormo di pterodattili e dinosauri avanza; le bolle li fanno
+  volare via. Cespugli per ripararsi, pterodattilo d'oro bonus, 3 ondate sempre più veloci.
+- **TEMPIO** (stile Prince of Persia): palazzo su tre piani, ci si aggrappa ai bordi saltando vicino,
+  punte, pavimenti che crollano, pedana che apre i cancelli per 7 secondi, chiave e porta, clessidra.
+- **LABIRINTO** (stile Doom): prima persona con raycasting, labirinto sempre diverso, la chiave è nel
+  vicolo cieco più lontano, la porta chiusa protegge l'uscita, le bolle fanno volare via i dinosauri.
+
+## Comandi
+- A schermo, in stile PlayStation: croce a sinistra, △ ○ ✕ □ a destra (qualunque tasto fa l'azione).
+- Controller PlayStation o compatibile (Bluetooth o cavo): croce o levetta per muoversi, ✕ per l'azione.
+- Inclinazione del telefono: si attiva dal menu con "INCLINA" (su iPhone chiede il permesso).
+- Tastiera: frecce o WASD, spazio per saltare/sparare.
+
 ## Come si gioca (avventura)
 - All'inizio scegli chi guidare: **Riky** salta più in alto, **Leo** corre più veloce. L'altro ti segue.
 - **◀ ▶** per camminare, **▲** per saltare (da tastiera: frecce o A/D, spazio o freccia su)
@@ -36,11 +49,12 @@ e si apre a tutto schermo come un'app.
 
 | Cartella | Contenuto |
 |---|---|
-| `src/scenes/` | Boot, Title (titolo), Menu (modalità), Select (scelta personaggio), Kart, Sprint, Intro (racconto), Cave (antro), Forest (foresta), End (finale) |
+| `src/scenes/` | Boot, Title (titolo), Menu (modalità), Select (scelta personaggio), Kart, Sprint, Stormo, Tempio, Labirinto, Intro (racconto), Cave (antro), Forest (foresta), End (finale) |
 | `src/lib/Level.js` | movimento, salto, compagno che segue, punteggio, dialoghi con ritratto |
 | `src/lib/fx.js` | effetti: polvere, scintille, scritte BOING!, scossoni, foglie, lucciole, raggi di sole |
 | `src/config.js` | caratteristiche di Riky e Leo (salto, velocità) |
-| `src/lib/controls.js` | tastiera e pulsanti sullo schermo (più dita insieme) |
+| `src/lib/controls.js` | comandi a schermo stile PlayStation, tastiera (più dita insieme) |
+| `src/lib/input.js` | controller (Gamepad API) e inclinazione del telefono |
 
 Scorciatoie per provare una scena: `?scena=Menu`, `?scena=Kart`, `?scena=Sprint`, `?scena=Select`, `?scena=Intro`, `?scena=Cave`, `?scena=Forest`, `?scena=End`;
 per scegliere l'eroe: `&eroe=riky` o `&eroe=leo`.

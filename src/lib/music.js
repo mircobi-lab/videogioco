@@ -187,6 +187,28 @@ const SONGS = {
     drums: { k: 'x.....x...x.....', s: '....x.......x..x', h: 'x.x.x.x.x.x.x.x.' },
     crash: true,
   },
+  stormo: {
+    bpm: 118, lead: 'lead', bass: 'walk', bassInstr: 'bassDrive', pad: 'padDark', arp: 'pluck', arpEvery: 2,
+    chords: ['Gm', 'Gm', 'Eb', 'D', 'Gm', 'Gm', 'Eb', 'D'],
+    melody: `G5:2 -:2 D5:2 -:2 G5:2 A5:2 Bb5:4  A5:2 G5:2 F5:2 D5:2 G5:8  Eb5:2 G5:2 Bb5:4 C6:2 Bb5:2 G5:4  F#5:2 A5:2 D6:4 C6:2 A5:2 F#5:4
+             D6:2 -:2 Bb5:2 -:2 G5:2 Bb5:2 D6:4  C6:2 Bb5:2 A5:2 G5:2 D6:8  Eb6:2 D6:2 C6:2 Bb5:2 G5:4 Bb5:4  A5:4 F#5:4 D5:4 -:4`,
+    drums: { k: 'x...x...x...x...', s: '....x.......x...', h: '..x...x...x...x.' },
+  },
+  tempio: {
+    bpm: 100, lead: 'leadSoft', bass: 'half', bassInstr: 'bass', pad: 'pad', arp: 'pluck', arpEvery: 2,
+    chords: ['Dm', 'Dm', 'A', 'A', 'Bb', 'Bb', 'A', 'A'],
+    melody: `D5:2 E5:2 F5:2 G5:2 A5:4 F5:4  A5:2 Bb5:2 A5:2 G5:2 F5:2 E5:2 D5:4  C#5:2 E5:2 A5:4 G5:2 F5:2 E5:4  F5:2 E5:2 D5:2 C#5:2 E5:8
+             D6:2 C6:2 Bb5:2 A5:2 Bb5:4 D6:4  F6:2 E6:2 D6:2 C6:2 D6:8  E6:2 F6:2 E6:2 D6:2 C#6:4 Bb5:4  A5:4 C#6:4 E6:4 -:4`,
+    drums: { B: 'x.....x...x.....', b: '...x..x..x...xx.', m: 'x.x.x.x.x.x.x.x.' },
+  },
+  labirinto: {
+    bpm: 138, lead: 'saw', bass: 'drive', bassInstr: 'bassDrive', pad: 'pad', arp: null,
+    chords: ['Em', 'C', 'G', 'D', 'Em', 'C', 'D', 'B'],
+    melody: `E5:2 G5:2 B5:2 E6:2 D6:2 B5:2 G5:4  E5:2 G5:2 C6:4 B5:2 G5:2 E5:4  D5:2 G5:2 B5:2 D6:2 C6:2 B5:2 G5:4  F#5:2 A5:2 D6:4 C6:2 A5:2 F#5:4
+             B5:2 B5:2 E6:2 G6:2 F#6:2 E6:2 B5:4  C6:2 E6:2 G6:4 E6:2 C6:2 G5:4  D6:2 F#6:2 A6:4 F#6:2 D6:2 A5:4  D#6:4 F#6:4 B6:4 -:4`,
+    drums: { k: 'x.....x.x.......', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+    crash: true,
+  },
   win: {
     bpm: 126, lead: 'lead', bass: 'walk', bassInstr: 'bass', pad: 'pad', arp: 'pluck', arpEvery: 2,
     chords: ['C', 'F', 'G', 'C'],

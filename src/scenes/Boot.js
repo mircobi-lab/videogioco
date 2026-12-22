@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { W, H } from '../config.js';
 import { makeTextures, makeLogo, makeExtraTextures } from '../lib/textures.js';
+import { makeRetroTextures } from '../lib/textures3.js';
 
 export class Boot extends Phaser.Scene {
   constructor() { super('Boot'); }
@@ -28,12 +29,13 @@ export class Boot extends Phaser.Scene {
     makeTextures(this);
     makeLogo(this);
     makeExtraTextures(this);
+    makeRetroTextures(this);
     const q = new URLSearchParams(location.search);
     const hero = q.get('eroe');
     if (hero === 'riky' || hero === 'leo') this.registry.set('hero', hero);
     const mode = q.get('modo');
-    if (['avventura', 'kart', 'sprint'].includes(mode)) this.registry.set('mode', mode);
+    if (['avventura', 'kart', 'sprint', 'stormo', 'tempio', 'labirinto'].includes(mode)) this.registry.set('mode', mode);
     const start = q.get('scena');
-    this.scene.start(['Menu', 'Select', 'Intro', 'Cave', 'Forest', 'Kart', 'Sprint', 'End'].includes(start) ? start : 'Title');
+    this.scene.start(['Menu', 'Select', 'Intro', 'Cave', 'Forest', 'Kart', 'Sprint', 'Stormo', 'Tempio', 'Labirinto', 'End'].includes(start) ? start : 'Title');
   }
 }

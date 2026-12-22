@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { readPad } from '../lib/input.js';
 import { music } from '../lib/music.js';
 import { W, H, HEROES, other } from '../config.js';
 import { textStyle } from '../lib/Level.js';
@@ -96,5 +97,11 @@ export class Intro extends Phaser.Scene {
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Cave'));
   }
 
-  update(time, delta) { this.amb.update(time, delta / 1000); }
+  update(time, delta) {
+    this.amb.update(time, delta / 1000);
+    const p = readPad();
+    if (p && p.action && this._pa === false) this.advance();
+    if (p && p.start) this.finish();
+    this._pa = p ? p.action : true;
+  }
 }

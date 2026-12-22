@@ -295,7 +295,7 @@ export class Kart extends Phaser.Scene {
       // sterzo (dopo l'arrivo guida da solo verso il centro)
       let dir = 0;
       if (this.finished) dir = Phaser.Math.Clamp(-this.playerX * 3, -1, 1);
-      else if (now > this.spinUntil) dir = c.left ? -1 : c.right ? 1 : 0;
+      else if (now > this.spinUntil) dir = c.axis;
       this.steer = Phaser.Math.Linear(this.steer, dir, 0.2);
       this.playerX += this.steer * dt * this.grip * Math.max(sp, 0.25);
       this.playerX -= dt * 2 * sp * sp * ps.curve * 0.3;

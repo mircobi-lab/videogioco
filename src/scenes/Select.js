@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { readPad } from '../lib/input.js';
 import { music } from '../lib/music.js';
 import { W, H, HEROES } from '../config.js';
 import { textStyle } from '../lib/Level.js';
@@ -73,6 +74,15 @@ export class Select extends Phaser.Scene {
     this.cameras.main.fadeIn(400, 0, 0, 0);
   }
 
+  update() {
+    const p = readPad();
+    if (!p) return;
+    if (p.x < -0.5) this.setFocus('riky');
+    if (p.x > 0.5) this.setFocus('leo');
+    if (p.action && this._pa === false) this.choose(this.focus || 'riky');
+    this._pa = p.action;
+  }
+
   setFocus(key) {
     if (this.chosen || this.focus === key) return;
     this.focus = key;
@@ -103,7 +113,7 @@ export class Select extends Phaser.Scene {
     this.tweens.add({ targets: stamp, scale: 1, alpha: 1, duration: 260, ease: 'Back.Out' });
     this.time.delayedCall(1400, () => {
       this.cameras.main.fadeOut(400, 0, 0, 0);
-      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start({ kart: 'Kart', sprint: 'Sprint' }[this.mode] || 'Intro'));
+      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start({ kart: 'Kart', sprint: 'Sprint', stormo: 'Stormo', tempio: 'Tempio', labirinto: 'Labirinto' }[this.mode] || 'Intro'));
     });
   }
 }

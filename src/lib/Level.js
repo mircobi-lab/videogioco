@@ -163,10 +163,11 @@ export class Level extends Phaser.Scene {
     }
 
     if (time > this.knockUntil) {
-      const target = c.left ? -hero.run : c.right ? hero.run : 0;
+      // velocità proporzionale all'asse (inclinazione o levetta), piena con tasti e croce
+      const target = hero.run * Phaser.Math.Clamp(c.axis * 1.4, -1, 1);
       body.setVelocityX(Phaser.Math.Linear(body.velocity.x, target, onGround ? (this.lerpGround ?? 0.25) : (this.lerpAir ?? 0.12)));
-      if (c.left) this.facing = -1;
-      if (c.right) this.facing = 1;
+      if (c.axis < -0.1) this.facing = -1;
+      if (c.axis > 0.1) this.facing = 1;
     }
 
     if (c.jumpPressed) this.jumpBuffer = time;

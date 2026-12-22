@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { readPad } from '../lib/input.js';
 import { music } from '../lib/music.js';
 import { W, H } from '../config.js';
 import { textStyle } from '../lib/Level.js';
@@ -59,11 +60,16 @@ export class Title extends Phaser.Scene {
       this.cameras.main.fadeOut(400, 0, 0, 0);
       this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Menu'));
     };
+    this.go = go;
+    this._pa = true;
     this.input.once('pointerdown', go);
     this.input.keyboard.once('keydown', go);
   }
 
   update(time, delta) {
+    const p = readPad();
+    if (p && p.action && !this._pa && !this.started) { this.started = true; this.go(); }
+    this._pa = p ? p.action : false;
     this.far.tilePositionX = time * 0.008;
     this.mid.tilePositionX = time * 0.02;
     this.near.tilePositionX = time * 0.04;

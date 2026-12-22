@@ -9,6 +9,9 @@ import { End } from './scenes/End.js';
 import { Kart } from './scenes/Kart.js';
 import { Sprint } from './scenes/Sprint.js';
 import { Menu } from './scenes/Menu.js';
+import { Stormo } from './scenes/Stormo.js';
+import { Tempio } from './scenes/Tempio.js';
+import { Labirinto } from './scenes/Labirinto.js';
 import { W, H } from './config.js';
 import { music } from './lib/music.js';
 
@@ -29,7 +32,7 @@ const game = new Phaser.Game({
     default: 'arcade',
     arcade: { gravity: { x: 0, y: 1500 }, debug: false },
   },
-  scene: [Boot, Title, Menu, Select, Intro, Cave, Forest, Kart, Sprint, End],
+  scene: [Boot, Title, Menu, Select, Intro, Cave, Forest, Kart, Sprint, Stormo, Tempio, Labirinto, End],
 });
 
 // pulsante per accendere e spegnere la musica (la scelta viene ricordata)
